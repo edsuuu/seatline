@@ -1,5 +1,5 @@
 #!/bin/sh
-# uso: DSN=... ./corrida.sh 40
+# uso: DSN=... ./race.sh 40
 N=${1:-40}
 php proto.php setup || exit 1
 LARGADA=$(php -r 'echo microtime(true) + 1.5;')
