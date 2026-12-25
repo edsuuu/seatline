@@ -71,3 +71,17 @@ A revisão reprovou o plano com 17 pontos que bloqueiam e 6 menores. Nenhum foi 
 - Conferido nesta máquina, em 23/12/2026: PHP 8.4.20 com `pdo_sqlite`, `pdo_pgsql` e `pdo_mysql`; Chrome instalado; `ffmpeg` 8.1 com `libx264` e `libvpx-vp9`; Docker instalado, mas com o serviço parado; nenhum navegador do Playwright baixado.
 - A revisão de 24/12/2026 foi só de texto: nada foi compilado, instalado nem executado, a pedido do dono (Mac quente).
 - Não conferido: MySQL; Firefox e WebKit; os binários do PostgreSQL chamados direto pelo PHP; que `DB::transaction` repete nos três códigos de impasse; `csp_safe` com o arrastar do editor e sem exceção de estilo; planta com 60 mesas em 320 px; a trava da casa com 40 processos em PostgreSQL; consulta a cada 10 s com muita gente; entrega de e-mail fora do mailer `log`; celular físico; a estimativa com dados reais de uma casa.
+
+## Divisão em etapas (25/12/2026)
+
+O repositório só tem `docs/`: nenhuma tarefa do plano começou. As nove tarefas viram cinco etapas em sequência, sem trabalho paralelo: E1 = T1 mais o CI da branch; E2 = T3 e T4; E3 = T2 e T5; E4 = T6 e T7; E5 = T8 e T9. O conteúdo de cada tarefa continua o de `docs/plano.md`. O que muda, porque as regras do dono mudaram depois do plano:
+
+- **Nenhum navegador neste Mac.** Opções: Chrome local um arquivo por vez (plano) ou tudo no GitHub Actions. Fica o Actions, por ordem do dono (o Mac travou duas vezes). O projeto `local` do Playwright, `npm run e2e:one` e os prefixos `SALAO` e `TELA` deixam de existir. `npm run e2e` e `npm run shots` só rodam no workflow; aqui ninguém roda `playwright install`.
+- **CI nasce na E1, não na T8.** O repositório já existe, privado, e a branch `work/build` pode ser enviada. O workflow `ci.yml` roda no push dessa branch: estilo, análise, testes e corrida em SQLite, PostgreSQL e MySQL; Playwright em Chromium, Firefox e WebKit; prints como artefato. Com isso MySQL, os dois navegadores que faltavam e o `csp_safe` com arrastar deixam de ser "pendente do CI" e são provados etapa a etapa. Minutos são limitados: um envio por etapa, dois no máximo.
+- **PostgreSQL local.** Opções: `seatline:with-postgres` com os binários do `embedded-postgres` ou só o CI. Fica o CI como prova (`check:pg` e `race:pg` rodam no job `test-postgres`). O comando local continua no plano como apoio de depuração da E2: uma tentativa; se os binários não subirem pelo PHP, não se insiste e fica registrado.
+- **Fila do Mac.** Todo comando pesado usa `python3 ../programa/bin/vez pesado 1 <comando>`, um por vez, no lugar de `vez pesado 3`.
+- **Vídeo.** Opções: quadros pelo CDP montados com `ffmpeg` (plano) ou a gravação do próprio Playwright (`recordVideo`, WebM). Fica a do Playwright: roda no Actions sem instalar nada e é menos código.
+- **Prints.** Saem do job de mídia do workflow, são baixados para uma pasta de `mktemp`, olhados um a um, e só os escolhidos entram em `docs/evidencias/design/` e em `site/media/`.
+- **Commits e branch.** Na `work/build`, com push só dela, sem PR e sem deploy. `pages.yml` é escrito com gatilho só na `main` e não é executado.
+
+Divergências que ficam para quem executa conferir, sem mudar regra por conta própria: a ficha de desenho pede o relógio da noite com passo de 10 min e o plano trabalha em quartos de hora (15 min); a ficha põe a ficha da mesa na coluna da porta e o plano fala em cartão de menu sobre a planta. Vale a ficha na tela; a reserva continua em quartos de hora. Registrar em `docs/decisions/T2.md` o que for feito.
