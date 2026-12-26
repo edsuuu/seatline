@@ -313,6 +313,7 @@ final class FloorEditor extends Component
         $records = DiningTable::query()->orderBy('id')->get();
         $tables = [];
         foreach ($records as $table) {
+            $sign = $table->min_seats === $table->max_seats ? (string) $table->max_seats : "{$table->min_seats} a {$table->max_seats}";
             $tables[] = [
                 'id' => $table->id,
                 'label' => $table->label,
@@ -323,9 +324,9 @@ final class FloorEditor extends Component
                 'height' => $table->height,
                 'chairs' => FloorPlan::chairs($table->shape, $table->width, $table->height, $table->max_seats),
                 'state' => $table->is_active ? 'free' : 'out_of_use',
-                'sign' => $table->min_seats === $table->max_seats ? (string) $table->max_seats : "{$table->min_seats} a {$table->max_seats}",
-                'words' => $table->is_active ? 'em uso' : 'fora de uso',
-                'name' => "Mesa {$table->label}, até {$table->max_seats} lugares",
+                'sign' => $sign,
+                'words' => "{$sign} lugares, ".($table->is_active ? 'em uso' : 'fora de uso'),
+                'name' => "Mesa {$table->label}",
                 'isSelected' => in_array($table->id, $this->selectedIds, true),
                 'isTroubled' => false,
             ];

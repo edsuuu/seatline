@@ -60,7 +60,7 @@
                         <span class="block text-note">{{ is_null($place['range']) ? 'Sem estimativa agora' : 'Espera de '.$place['range'] }}</span>
                     </x-waitlist.place>
                     @if (! is_null($place['suggestion']) && ! $place['isOpen'])
-                        <button type="button" class="button mb-3 w-full" wire:click="callGroup({{ $place['id'] }}, '{{ $place['suggestion']['tableIds'] }}')" wire:loading.attr="disabled" aria-label="Chamar {{ $place['name'] }} para a mesa {{ $place['suggestion']['label'] }}">Chamar para a mesa {{ $place['suggestion']['label'] }}</button>
+                        <button type="button" class="button mb-3 w-full" wire:click="callGroup({{ $place['id'] }}, '{{ $place['suggestion']['tableIds'] }}')" wire:loading.attr="disabled" aria-label="Chamar para a mesa {{ $place['suggestion']['label'] }}: {{ $place['name'] }}">Chamar para a mesa {{ $place['suggestion']['label'] }}</button>
                     @endif
                     @if ($place['isOpen'])
                         <div class="grid gap-3 pb-4">

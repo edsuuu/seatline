@@ -157,15 +157,16 @@ final class FloorView extends Component
         $seated = $this->duration((int) ($shown['seated_minutes'] ?? 0));
 
         [$sign, $words] = match ($table['state']) {
-            'reserved' => [$time, "reservada às {$time}"],
-            'late' => [$time, "atrasada, reserva das {$time}"],
-            'called' => ["{$callMinutes} min", "chamada, {$callMinutes} min para chegar"],
-            'seated' => [$seated, "ocupada há {$seated}"],
-            'overdue' => ["+{$overdueMinutes} min", "virando, passou {$overdueMinutes} min do previsto"],
+            'reserved' => [$time, "{$time}, reservada"],
+            'late' => [$time, "{$time}, reserva atrasada"],
+            'called' => ["{$callMinutes} min", "{$callMinutes} min para chegar, chamada"],
+            'seated' => [$seated, "{$seated} ocupada"],
+            'overdue' => ["+{$overdueMinutes} min", "+{$overdueMinutes} min do previsto, virando"],
             'out_of_use' => ['fora', 'fora de uso'],
             default => ['livre', 'livre'],
         };
 
+        $seats = "até {$table['max_seats']} lugares";
         $holds = [];
         foreach ($table['holds'] as $hold) {
             $row = $rows[$hold['reservation_id']];
@@ -176,8 +177,9 @@ final class FloorView extends Component
             ...$table,
             'chairs' => FloorPlan::chairs($table['shape'], $table['width'], $table['height'], $table['max_seats']),
             'sign' => $sign,
-            'words' => $words,
-            'name' => "Mesa {$table['label']}, até {$table['max_seats']} lugares",
+            'words' => "{$words}, {$seats}",
+            'seats' => $seats,
+            'name' => "Mesa {$table['label']}",
             'holdsJson' => json_encode($holds, JSON_THROW_ON_ERROR),
             'shownReservationId' => $shown['id'] ?? null,
             'isSelected' => $table['id'] === $this->tableId,

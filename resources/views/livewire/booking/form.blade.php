@@ -39,7 +39,7 @@
 
                 <div class="grid gap-6">
                     <p class="hidden" wire:loading.class.remove="hidden" wire:target="date,partySize,showNextDay" role="status">Procurando horários livres…</p>
-                    <div class="grid gap-6" wire:loading.class="opacity-60" wire:target="date,partySize,showNextDay">
+                    <div class="grid gap-6" wire:loading.class="opacity-70" wire:target="date,partySize,showNextDay">
                         @forelse ($periods as $periodName => $starts)
                             <fieldset wire:key="period-{{ $periodName }}">
                                 <legend class="mb-3 font-title text-title font-semibold">{{ $periodName }}</legend>

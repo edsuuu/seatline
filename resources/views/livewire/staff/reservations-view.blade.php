@@ -74,7 +74,7 @@
                                 <td>
                                     <div class="flex flex-wrap justify-end gap-2">
                                         @if (! is_null($row['tableId']))
-                                            <a class="button px-3" href="{{ route('staff.floor', ['mesa' => $row['tableId']]) }}" aria-label="Ver no salão a mesa de {{ $row['name'] }}">Ver mesa</a>
+                                            <a class="button px-3" href="{{ route('staff.floor', ['mesa' => $row['tableId']]) }}" aria-label="Ver mesa de {{ $row['name'] }} no salão">Ver mesa</a>
                                         @endif
                                         @if ($row['canCancel'])
                                             <button type="button" class="button px-3" wire:click="cancel({{ $row['id'] }})" wire:confirm="Cancelar a reserva de {{ $row['name'] }}?" aria-label="Cancelar a reserva de {{ $row['name'] }}">Cancelar</button>

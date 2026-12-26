@@ -5,7 +5,7 @@
             <button type="button" class="button order-2 lg:order-1" x-on:click="close"><x-icon.arrow-left />Voltar para a porta</button>
             <div class="order-1 lg:order-2">
                 <h2 id="table-card" class="text-menu outline-none" tabindex="-1">Mesa {{ $card['table']['label'] }}</h2>
-                <p>{{ $card['table']['words'] }}, até {{ $card['table']['max_seats'] }} lugares</p>
+                <p>{{ $card['table']['words'] }}</p>
             </div>
         </div>
 

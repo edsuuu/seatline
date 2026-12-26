@@ -7,7 +7,7 @@
     @else
         <div class="stage">
             <h1 class="sr-only">Salão</h1>
-            <div class="grid max-h-1/2 shrink-0 gap-2 overflow-y-auto has-[.notice]:p-3 lg:has-[.notice]:p-4">
+            <div class="grid max-h-1/2 shrink-0 gap-2 overflow-y-auto has-[.notice]:p-3 lg:has-[.notice]:p-4" @if (! is_null($stoppedSince) || ! empty($conflicts)) tabindex="0" role="group" aria-label="Avisos do salão" @endif>
                 <x-ui.outcome :notice="$notice" :problem="$problem" />
                 @if (! is_null($stoppedSince))
                     <x-ui.notice wire:key="stopped">
@@ -69,6 +69,7 @@
                                     :table="$table"
                                     wire:key="table-{{ $table['id'] }}"
                                     data-name="{{ $table['name'] }}"
+                                    data-seats="{{ $table['seats'] }}"
                                     data-holds="{{ $table['holdsJson'] }}"
                                     data-live-state="{{ $table['state'] }}"
                                     data-live-sign="{{ $table['sign'] }}"

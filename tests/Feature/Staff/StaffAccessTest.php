@@ -42,11 +42,11 @@ it('seats a group and frees the table from the floor', function (): void {
     $id = Reservation::query()->firstOrFail()->id;
     $this->travelTo($this->localTime('2026-11-13 23:35'));
 
-    $floor = Livewire::actingAs(User::factory()->create())->test(FloorView::class)->assertSee('atrasada, reserva das 23:30');
-    $floor->call('seat', $id)->assertSee('Grupo na mesa.')->assertSee('ocupada há 0 min');
+    $floor = Livewire::actingAs(User::factory()->create())->test(FloorView::class)->assertSee('23:30, reserva atrasada');
+    $floor->call('seat', $id)->assertSee('Grupo na mesa.')->assertSee('0 min ocupada');
 
     $this->travelTo($this->localTime('2026-11-14 00:40'));
-    $floor->call('select', DiningTable::query()->firstOrFail()->id)->assertSee(['Lia Ferro', 'ocupada há 65 min']);
+    $floor->call('select', DiningTable::query()->firstOrFail()->id)->assertSee(['Lia Ferro', '65 min ocupada']);
 
     $floor->call('seat', $id)->assertSee('Esta reserva mudou');
     $floor->call('release', $id)->assertSee('Mesa liberada.')->assertSee('livre');

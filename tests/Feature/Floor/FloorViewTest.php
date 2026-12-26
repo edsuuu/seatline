@@ -91,9 +91,9 @@ it('gives every table an accessible name with its state', function (): void {
     $this->reserve('20:00', tableIds: [$tableIds[0]]);
 
     liveFloor()->assertSeeHtml([
-        'aria-label="Mesa 1, até 6 lugares, reservada às 20:00"',
-        'aria-label="Mesa 2, até 6 lugares, livre"',
-        'aria-label="Mesa 3, até 6 lugares, fora de uso"',
+        'aria-label="Mesa 1, 20:00, reservada, até 6 lugares"',
+        'aria-label="Mesa 2, livre, até 6 lugares"',
+        'aria-label="Mesa 3, fora de uso, até 6 lugares"',
     ]);
 });
 

@@ -14,7 +14,7 @@
                 <x-ui.outcome :notice="$notice" :problem="$problem" />
             </div>
             <div class="stage-area">
-                <div class="plan-scroll" tabindex="-1">
+                <div class="plan-scroll" tabindex="{{ empty($tables) ? '0' : '-1' }}">
                     <x-floor.plan
                         :plan="$plan"
                         label="Planta em edição. Enter escolhe a peça e as setas movem."

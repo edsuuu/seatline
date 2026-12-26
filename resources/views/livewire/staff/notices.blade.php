@@ -34,7 +34,7 @@
                             @if (! is_null($row['detail'])) <p class="text-note text-ink-soft">{{ $row['detail'] }}</p> @endif
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <button type="button" class="button" wire:click="toggle({{ $row['id'] }})" aria-expanded="{{ $row['isOpen'] ? 'true' : 'false' }}" aria-label="{{ $row['isOpen'] ? 'Fechar' : 'Ver' }} o texto do aviso de {{ $row['name'] }}">{{ $row['isOpen'] ? 'Fechar' : 'Ver texto' }}</button>
+                            <button type="button" class="button" wire:click="toggle({{ $row['id'] }})" aria-expanded="{{ $row['isOpen'] ? 'true' : 'false' }}" aria-label="{{ $row['isOpen'] ? 'Fechar' : 'Ver' }} texto do aviso de {{ $row['name'] }}">{{ $row['isOpen'] ? 'Fechar' : 'Ver texto' }}</button>
                             @if ($row['canResend'])
                                 <button type="button" class="button" wire:click="resend({{ $row['id'] }})" wire:loading.attr="disabled" aria-label="Reenviar o aviso de {{ $row['name'] }}">Reenviar</button>
                             @endif
