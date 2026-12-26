@@ -34,6 +34,8 @@
 @layer base {
     :root {
         color-scheme: dark;
+        /* No tamanho óptico automático, o traço fino da Bodoni some: 4 parece 1. Fica o desenho de texto em todos os corpos. */
+        font-optical-sizing: none;
     }
 
     [data-theme='light'] {

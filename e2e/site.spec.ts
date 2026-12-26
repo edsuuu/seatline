@@ -123,7 +123,8 @@ test('o tema escolhido fica para a próxima visita', async ({ page }) => {
 test('nenhum pedido sai para outro domínio', async ({ page }) => {
     const strangers: string[] = [];
     page.on('request', (request) => {
-        if (!request.url().startsWith(Scenarios.site)) {
+        // O WebKit põe os ícones do controle de vídeo em blob: da própria página.
+        if (!request.url().replace('blob:', '').startsWith(Scenarios.site)) {
             strangers.push(request.url());
         }
     });

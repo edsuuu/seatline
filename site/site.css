@@ -39,6 +39,8 @@
 }
 
 html {
+    /* No tamanho óptico automático, o traço fino da Bodoni some: 4 parece 1. Fica o desenho de texto em todos os corpos. */
+    font-optical-sizing: none;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
 }
@@ -226,6 +228,7 @@ symbol,
 
 .tools a,
 .theme {
+    white-space: nowrap;
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -494,6 +497,10 @@ symbol,
     display: none;
     text-anchor: end;
     translate: 14px 0;
+}
+
+.clock-marks.hours {
+    margin-top: 4px;
 }
 
 .clock-range {

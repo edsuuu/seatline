@@ -29,7 +29,7 @@ test('vídeo da mesa virando', async ({ page, browser }) => {
     await film.getByRole('button', { name: 'Voltar para agora' }).click();
     await beat(1.5);
 
-    for (const label of ['3', '5']) {
+    for (const label of ['3', '11']) {
         const table = film.locator(`[data-label="${label}"]`);
         await expect(table).toHaveAttribute('data-state', 'seated');
         await table.click();

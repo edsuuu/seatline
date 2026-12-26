@@ -6,6 +6,9 @@ import { expect, test } from '../support/test';
 
 const base = Scenarios.url('film');
 
+// O campo de data segue o idioma do navegador, não o da página.
+test.use({ launchOptions: { args: ['--lang=pt-BR'], env: { ...process.env, LANGUAGE: 'pt_BR' } as Record<string, string> } });
+
 // O mesmo momento nos dois temas: a página é aberta de novo e, quando precisa, preparada de novo.
 const shoot = async (page: Page, name: string, prepare: () => Promise<unknown> = async () => {}): Promise<void> => {
     for (const theme of Matrix.themes) {
@@ -20,6 +23,11 @@ const shoot = async (page: Page, name: string, prepare: () => Promise<unknown> =
 test('prints da página do projeto e do README', async ({ page, browser }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
+    await Staff.enter(page, base);
+    await shoot(page, 'floor');
+    await page.goto(`${base}/painel/relatorio`);
+    await shoot(page, 'report');
+
     const client = await (await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })).newPage();
 
     const choose = async (): Promise<void> => {
@@ -37,13 +45,13 @@ test('prints da página do projeto e do README', async ({ page, browser }) => {
     await shoot(client, 'booked');
 
     await client.goto(`${base}/fila`);
-    await client.getByRole('radio', { name: '4 pessoas' }).check();
+    await client.getByRole('radio', { name: '2 pessoas' }).check();
     await client.getByLabel('Seu nome').fill('Ana Prado');
     await client.getByRole('button', { name: 'Entrar na fila' }).click();
     await client.waitForURL('**/fila/*');
     await shoot(client, 'queue-waiting');
 
-    await Staff.enter(page, base);
+    await page.goto(`${base}/painel`);
     await page.locator('[data-label="7"]').focus();
     await page.keyboard.press('Enter');
     await page.getByText('Escolher outro grupo').click();
@@ -55,8 +63,4 @@ test('prints da página do projeto e do README', async ({ page, browser }) => {
     await expect(client.getByRole('heading', { name: 'Seu grupo já está na mesa' })).toBeVisible({ timeout: 15_000 });
     await shoot(client, 'queue-seated');
     await client.context().close();
-
-    await shoot(page, 'floor');
-    await page.goto(`${base}/painel/relatorio`);
-    await shoot(page, 'report');
 });
