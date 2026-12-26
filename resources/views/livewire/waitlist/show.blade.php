@@ -17,7 +17,7 @@
                     <p>Ainda não dá para estimar. Pergunte à recepção.</p>
                 @else
                     <p class="font-title text-menu font-semibold">{{ $range }}</p>
-                    @if ($isInitial) <p>É uma estimativa inicial: a casa ainda mediu poucos grupos do tamanho do seu.</p> @endif
+                    @if ($isInitial) <p class="mt-2">É uma estimativa inicial: a casa ainda mediu poucos grupos do tamanho do seu.</p> @endif
                 @endif
             </div>
             <p>Um grupo menor pode ser chamado antes do seu, quando vaga uma mesa em que só ele cabe. Isso não muda a sua posição.</p>

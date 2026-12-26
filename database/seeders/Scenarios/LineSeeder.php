@@ -57,8 +57,8 @@ final class LineSeeder extends Scenario
             }
         }
 
-        $this->called($tables[5], 'e2e-called', 7);
-        $this->called($tables[6], 'e2e-expired', -1);
+        $this->called($tables[5], 'e2e-called', 'Rui Tavares', 7);
+        $this->called($tables[6], 'e2e-expired', 'Nair Fontoura', -1);
         foreach (['e2e-left' => 'left', 'e2e-removed' => 'removed', 'e2e-seated' => 'seated'] as $token => $status) {
             $this->entry(2, 50, ['status' => $status, 'closed_at' => $this->now - 300], $token);
         }
@@ -95,11 +95,11 @@ final class LineSeeder extends Scenario
         $table->update(['seated_reservation_id' => $reservation->id]);
     }
 
-    private function called(DiningTable $table, string $token, int $minutesLeft): void
+    private function called(DiningTable $table, string $token, string $guestName, int $minutesLeft): void
     {
-        $reservation = $this->reservation($table, SlotClock::slotAt($this->now), 3, ['status' => 'booked', 'source' => 'waitlist', 'guest_name' => 'Rui Tavares']);
+        $reservation = $this->reservation($table, SlotClock::slotAt($this->now), 3, ['status' => 'booked', 'source' => 'waitlist', 'guest_name' => $guestName]);
         $this->entry(3, 55, [
-            'guest_name' => 'Rui Tavares',
+            'guest_name' => $guestName,
             'status' => 'called',
             'called_at' => $this->now + ($minutesLeft - 10) * 60,
             'call_expires_at' => $this->now + $minutesLeft * 60,

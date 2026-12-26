@@ -1,7 +1,7 @@
 <div class="grid gap-8">
     <div>
         <h1 class="text-menu">Bloqueios</h1>
-        <p class="max-w-prose">Dias e turnos em que a casa não abre. O período some da reserva pelo link; as reservas que já existem continuam valendo até você resolver cada uma.</p>
+        <p class="mt-2 max-w-prose">Dias e turnos em que a casa não abre. O período some da reserva pelo link; as reservas que já existem continuam valendo até você resolver cada uma.</p>
     </div>
 
     @if (! $isInstalled)

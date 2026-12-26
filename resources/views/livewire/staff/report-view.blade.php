@@ -8,7 +8,7 @@
                 <div>
                     <h3>Acerto da espera</h3>
                     @if (! is_null($period['accuracy'])) <p class="font-title text-menu font-semibold">{{ $period['accuracy'] }}</p> @endif
-                    <p>{{ $period['accuracyNote'] }}</p>
+                    <p class="mt-1">{{ $period['accuracyNote'] }}</p>
                 </div>
                 <dl class="border-t border-line">
                     @foreach ($period['lines'] as $line)

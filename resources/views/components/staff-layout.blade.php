@@ -3,7 +3,7 @@
         <details class="house">
             <summary>
                 <x-icon.menu class="md:hidden" />
-                <span class="house-name">{{ $venueName }}</span>
+                <span class="house-name xl:text-[2.375rem]">{{ $venueName }}</span>
                 <x-icon.chevron-down class="house-chevron hidden md:block" />
             </summary>
             <div class="house-options">
@@ -22,9 +22,9 @@
         </details>
         <nav aria-label="Vistas do painel">
             <ul>
-                <li><a href="{{ route('staff.floor') }}" @if (request()->routeIs('staff.floor')) aria-current="page" @endif>Salão</a></li>
-                <li><a href="{{ route('staff.reservations') }}" @if (request()->routeIs('staff.reservations*')) aria-current="page" @endif>Reservas</a></li>
-                <li><a href="{{ route('staff.report') }}" @if (request()->routeIs('staff.report')) aria-current="page" @endif>Relatório</a></li>
+                <li><a class="xl:gap-4" href="{{ route('staff.floor') }}" @if (request()->routeIs('staff.floor')) aria-current="page" @endif>Salão</a></li>
+                <li><a class="xl:gap-4" href="{{ route('staff.reservations') }}" @if (request()->routeIs('staff.reservations*')) aria-current="page" @endif>Reservas</a></li>
+                <li><a class="xl:gap-4" href="{{ route('staff.report') }}" @if (request()->routeIs('staff.report')) aria-current="page" @endif>Relatório</a></li>
             </ul>
         </nav>
     </header>

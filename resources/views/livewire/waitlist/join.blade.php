@@ -2,7 +2,7 @@
     <div class="grid content-start gap-8 lg:content-center">
         <header>
             <h1 class="text-menu">{{ $venueName }}</h1>
-            @if ($isOpen) <p class="text-ink-soft">Entre na fila e acompanhe a sua vez pelo celular.</p> @endif
+            @if ($isOpen) <p class="mt-2 text-ink-soft">Entre na fila e acompanhe a sua vez pelo celular.</p> @endif
         </header>
 
         @if (! $isOpen)
