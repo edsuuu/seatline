@@ -36,11 +36,15 @@ app/
     Availability.php         horários livres, dados mesas, junções, quartos ocupados, bloqueios e regras
     SeatingPlan.php          ordem das candidatas para um grupo (mesa única antes de junção, menor sobra)
     WaitEstimator.php        faixa de espera por sorteio; ritmo da noite
+    NightSimulation.php      noites inventadas para o seatline:wait-benchmark
     ReservationStatus.php    enum com as transições permitidas
     WaitlistStatus.php       enum com as transições permitidas
+    NoticeKind.php           tipos de aviso
   Services/
     Booking/TableHoldService.php     único lugar que escreve em table_slots
-    Booking/ReservationService.php   reservar, cancelar, sentar, liberar, mover, mudar tamanho, não comparecimento
+    Booking/ReservationService.php   reservar, cancelar, sentar, liberar, mover, trocar, mudar tamanho, não comparecimento
+    Booking/ClosureService.php       bloqueios e as reservas que eles afetam
+    Access/AttemptLimiter.php        limites por endereço e por sessão
     Waitlist/WaitlistService.php     entrar, chamar, desfazer chamada, sentar, sair, tirar, vencer chamada
     Waitlist/WaitQuoteService.php    monta a entrada do estimador, guarda a faixa mostrada, mede o acerto
     Floor/FloorService.php           mesas, junções e elementos da planta
@@ -148,7 +152,7 @@ A recepção usa o mesmo `book()` com opções: sem o máximo do link, sem antec
 - **Sentar**: `booked` → `seated` (regra 2), toma as mesas (regra 4). Se chegou cedo, os quartos entre agora e o início são inseridos; se algum está ocupado, nada muda e a tela diz até que horas.
 - **Sentar sem reserva**: uma transação cria a reserva já `seated` (`source = walk_in`), toma as mesas e segura os quartos da permanência. Mesa com reserva dentro da permanência é recusada com o horário da reserva.
 - **Liberar**: `seated` → `completed`, grava `left_at`, limpa `seated_reservation_id` e apaga os quartos a partir do quarto atual. A mesa fica livre na hora.
-- **Mover ou mudar tamanho**: regras 2, 3 e 4. Se os quartos novos colidem ou a mesa nova tem grupo sentado, nada muda.
+- **Mover ou mudar tamanho**: regras 2, 3 e 4. Trocar duas reservas de mesa é `rearrange()`, numa transação só (`docs/decisions/T3.md`). Se os quartos novos colidem ou a mesa nova tem grupo sentado, nada muda.
 - **Permanecer**: a cada passada, o `tick` insere o próximo quarto de cada grupo sentado cujo tempo acabou (regra 2). Se o quarto já é de outra reserva, não insere: o salão mostra o conflito para a reserva seguinte e oferece mover (critério 37). O grupo continua sentado e a mesa continua tomada pela coluna, mesmo sem quartos e mesmo com o `tick` parado.
 - **Cancelar e não comparecimento**: mudam o estado (regra 2) e apagam todos os quartos da reserva.
 
@@ -167,7 +171,7 @@ A recepção usa o mesmo `book()` com opções: sem o máximo do link, sem antec
 - **Mesa ocupada** (a que tem `seated_reservation_id`): sorteia uma permanência entre as medidas que são maiores que o tempo que o grupo já está sentado. Se menos de 5 forem maiores, sorteia de 5 a 30 min. Nunca supõe que a mesa sai agora.
 - **Reservas futuras**: a mesa só serve à fila se nenhuma reserva começa dentro da permanência configurada; senão, só depois dela.
 - **Ritmo da noite**: fator `f` entre 0,7 e 1,4 que faz o número de grupos que já saíram hoje bater com o esperado pelo histórico esticado por `f`, puxado para 1 quando há poucos grupos (`n / (n + 10)`). Com menos de 6 grupos sentados no dia, `f = 1`.
-- **Sorteio**: 200 rodadas. Em cada uma, a fila é atendida em ordem, cada grupo na unidade (mesa ou junção) que serve e libera primeiro; a junção libera quando a última mesa dela libera. A faixa é do percentil 10 ao 90, arredondada para fora de 5 em 5 min, com largura mínima de 10 min.
+- **Sorteio**: 200 rodadas. Em cada uma, cada mesa que vaga vai para o primeiro da fila que cabe nela; um grupo pequeno pode passar um grande que espera a junção, que só libera quando a última mesa dela libera. A faixa é do percentil 10 ao 90, arredondada para fora de 5 em 5 min, com largura mínima de 10 min.
 - **Estabilidade**: a semente sai do dia de serviço e do minuto, e o resultado fica em cache por até 60 s ou até a fila ou o salão mudarem. A faixa não treme entre duas consultas.
 - **Acerto**: a espera real é `called_at - joined_at` (ou `seated_at - joined_at` de quem foi sentado direto). Acertou quando ela cai dentro da faixa gravada na entrada.
 
@@ -203,7 +207,7 @@ Cada uma com a alternativa descartada e o motivo.
 14. **Bloqueio e limite por contato dentro da trava da casa** (regra 7). Alternativa para o bloqueio: ocupar quartos de todas as mesas (milhares de linhas, e mesa criada depois escaparia). Alternativa para o limite: contar e gravar sem trava (dois pedidos no mesmo instante passam os dois) ou uma linha por contato (mais uma tabela e um contador para manter). A trava põe em fila só a criação de reserva de uma casa, que dura milissegundos. Teto conhecido: uma casa com centenas de reservas novas por minuto; a saída é a linha por contato.
 15. **Segredo de cliente: hash para buscar, cifrado para remontar.** Alternativa: só o hash (o produto precisa do link depois: no envio repetido, no aviso da chamada e no QR da recepção) ou o segredo em claro (um vazamento do banco daria acesso a cancelar reservas). Quem troca a `APP_KEY` precisa manter a antiga em `APP_PREVIOUS_KEYS`; está no README.
 16. **QR com `bacon/bacon-qr-code`.** Sem WhatsApp e SMS, o QR é o jeito de o link chegar ao celular de quem não informou e-mail. Alternativa: escrever um codificador (errado e caro).
-17. **PostgreSQL local com os binários do `embedded-postgres`, chamados por um comando Artisan; MySQL só no CI.** Alternativa: Docker (o serviço não está rodando neste Mac e ligá-lo depende do dono) ou um lançador em Node (segunda linguagem no projeto). Conferido no registro: o pacote da plataforma traz `native/bin/initdb`, `pg_ctl` e `postgres`. Não conferido: rodar esses binários direto pelo PHP; a T3 confere e, se não der, a prova em PostgreSQL passa a ser só do CI, escrita como pendente. As corridas entre operações (regra 2) só aparecem em PostgreSQL e MySQL, porque o SQLite põe os escritores em fila; por isso vale ter o PostgreSQL aqui.
+17. **PostgreSQL local com os binários do `embedded-postgres`, chamados por um comando Artisan; MySQL só no CI.** Alternativa: Docker (o serviço não está rodando neste Mac e ligá-lo depende do dono) ou um lançador em Node (segunda linguagem no projeto). Conferido no registro: o pacote da plataforma traz `native/bin/initdb`, `pg_ctl` e `postgres`. Rodam direto pelo PHP, conferido na T3. As corridas entre operações (regra 2) só aparecem em PostgreSQL e MySQL, porque o SQLite põe os escritores em fila; por isso vale ter o PostgreSQL aqui.
 18. **CSP com nonce e `csp_safe` do Livewire desde a T1, sem exceção para estilo.** Alternativa: ligar depois (no modo seguro as expressões do Alpine são restritas; ligar no fim quebraria telas prontas) ou liberar `style-src-attr 'unsafe-inline'` (frouxo em todas as páginas, e a planta não precisa). Se um teste mostrar violação que não tem outra saída, a exceção entra com o motivo em `docs/decisions/`.
 19. **Dois relógios falsos, nenhum em produção.** `SEATLINE_FAKE_NOW` congela o relógio nos testes (T1). `SEATLINE_DEMO_START` desloca o relógio para a casa de exemplo estar sempre no meio de um jantar (T8). O domínio recebe o instante por parâmetro e nunca lê o relógio.
 20. **Vídeo por captura de quadros do Chrome (CDP) e `ffmpeg` do sistema, dentro de um teste do Playwright.** Alternativa: `recordVideo` do Playwright (pede o `ffmpeg` dele, que não está baixado neste Mac) ou um script à parte (segunda linguagem).
