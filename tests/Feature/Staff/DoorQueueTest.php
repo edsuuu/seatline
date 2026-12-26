@@ -93,6 +93,13 @@ it('tells about a call that expired and offers the table to the next', function 
     $queue->call('$refresh')->assertDontSee('não veio na chamada');
 });
 
+it('opens the door when the missed call has no reservation behind it', function (): void {
+    $this->openVenue();
+    inLine(2, 'Ivo Sampaio')->update(['status' => WaitlistStatus::NoShow, 'closed_at' => now()->getTimestamp()]);
+
+    Livewire::actingAs(User::factory()->create())->test(DoorQueue::class)->assertOk()->assertDontSee('não veio na chamada');
+});
+
 it('shows forty groups without dumping the whole list', function (): void {
     $this->openVenue();
     foreach (range(1, 40) as $number) {
