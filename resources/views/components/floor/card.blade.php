@@ -2,7 +2,7 @@
 <aside class="door" wire:key="card-{{ $card['table']['id'] }}" aria-labelledby="table-card">
     <div class="grid gap-5 py-4 lg:py-0">
         <div class="flex items-start justify-between gap-3 lg:flex-col">
-            <button type="button" class="button order-2 lg:order-1" x-on:click="close"><x-icon.arrow-left />Voltar para a porta</button>
+            <button type="button" class="button order-2 lg:order-1" x-on:click="close"><x-icon.arrow-left /><span>Voltar<span class="max-md:sr-only"> para a porta</span></span></button>
             <div class="order-1 lg:order-2">
                 <h2 id="table-card" class="text-menu outline-none" tabindex="-1">Mesa {{ $card['table']['label'] }}</h2>
                 <p>{{ $card['table']['words'] }}</p>

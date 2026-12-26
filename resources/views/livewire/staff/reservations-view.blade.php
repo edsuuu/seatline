@@ -47,11 +47,11 @@
                     <caption class="sr-only">Reservas de {{ $dateLabel }}</caption>
                     <thead>
                         <tr>
-                            <th scope="col" class="w-18 md:w-28">Hora</th>
+                            <th scope="col" class="w-18 lg:w-28">Hora</th>
                             <th scope="col">Grupo</th>
-                            <th scope="col" class="hidden md:table-cell">Pessoas</th>
-                            <th scope="col" class="hidden md:table-cell">Mesa</th>
-                            <th scope="col" class="hidden md:table-cell">Estado</th>
+                            <th scope="col" class="hidden lg:table-cell">Pessoas</th>
+                            <th scope="col" class="hidden lg:table-cell">Mesa</th>
+                            <th scope="col" class="hidden lg:table-cell">Estado</th>
                             <th scope="col" class="w-26 text-right md:w-56"><span class="sr-only">Ações</span></th>
                         </tr>
                     </thead>
@@ -61,16 +61,16 @@
                                 <td class="font-semibold tabular-nums">{{ $row['time'] }}</td>
                                 <td>
                                     <span class="block font-semibold wrap-anywhere">{{ $row['name'] }}</span>
-                                    <span class="block text-ink-soft md:hidden">{{ $row['party'] }}, mesa {{ $row['tableLabel'] }}</span>
-                                    <span class="flex items-center gap-2 md:hidden"><x-ui.group-icon :group="$row['group']" />{{ $row['groupLabel'] }}</span>
+                                    <span class="block text-ink-soft lg:hidden">{{ $row['party'] }}, mesa {{ $row['tableLabel'] }}</span>
+                                    <span class="flex items-center gap-2 lg:hidden"><x-ui.group-icon :group="$row['group']" />{{ $row['groupLabel'] }}</span>
                                     @if ($row['pastNoShows'] > 0)
                                         <span class="flex items-center gap-2"><x-icon.user-x />{{ $row['pastNoShows'] === 1 ? 'Já faltou 1 vez' : 'Já faltou '.$row['pastNoShows'].' vezes' }}</span>
                                     @endif
                                     @if (! is_null($row['notes'])) <span class="block text-ink-soft wrap-anywhere">{{ $row['notes'] }}</span> @endif
                                 </td>
-                                <td class="hidden whitespace-nowrap md:table-cell">{{ $row['party'] }}</td>
-                                <td class="hidden md:table-cell">{{ $row['tableLabel'] }}</td>
-                                <td class="hidden md:table-cell"><span class="flex items-center gap-2"><x-ui.group-icon :group="$row['group']" />{{ $row['groupLabel'] }}</span></td>
+                                <td class="hidden whitespace-nowrap lg:table-cell">{{ $row['party'] }}</td>
+                                <td class="hidden lg:table-cell">{{ $row['tableLabel'] }}</td>
+                                <td class="hidden lg:table-cell"><span class="flex items-center gap-2"><x-ui.group-icon :group="$row['group']" />{{ $row['groupLabel'] }}</span></td>
                                 <td>
                                     <div class="flex flex-wrap justify-end gap-2">
                                         @if (! is_null($row['tableId']))

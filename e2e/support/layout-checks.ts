@@ -34,6 +34,16 @@ export class LayoutChecks {
                 if (!isInPlan(element) && (text.left < -1 || text.right > window.innerWidth + 1)) {
                     problems.push(`texto fora da tela: ${nameOf(element)}`);
                 }
+                // Coluna apertada parte o nome no meio da palavra. Endereço e palavra enorme podem partir.
+                for (const { 0: word, index } of walker.currentNode.textContent!.matchAll(/(?<![\p{L}@./])\p{L}{2,14}(?![\p{L}@./])/gu)) {
+                    range.setStart(walker.currentNode, index);
+                    range.setEnd(walker.currentNode, index + word.length);
+                    if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) {
+                        problems.push(`palavra partida: ${word} em ${nameOf(element)}`);
+                    }
+                }
+                range.selectNodeContents(walker.currentNode);
+
                 const box = element.closest('button, a.button, th, td, .plate-top, label, summary, legend')?.getBoundingClientRect();
                 // A altura medida é a da fonte inteira. Num título de entrelinha justa ela passa da linha sem que a letra passe.
                 const spare = 2 + Math.max(0, (range.getClientRects()[0].height - parseFloat(getComputedStyle(element).lineHeight)) / 2 || 0);
