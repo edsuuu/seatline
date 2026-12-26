@@ -134,7 +134,8 @@ test('nenhum pedido sai para outro domínio', async ({ page }) => {
     for (const section of await page.locator('main > section, footer').all()) {
         await section.scrollIntoViewIfNeeded();
     }
-    await page.waitForLoadState('networkidle');
+    // Esperar a rede parar não serve: o Firefox pode deixar o vídeo baixando aos poucos, sem fim.
+    await page.waitForFunction(() => document.fonts.status === 'loaded' && [...document.images].every((image) => image.complete || image.getClientRects().length === 0));
     expect(strangers).toEqual([]);
 });
 
