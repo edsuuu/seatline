@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Scenarios } from './e2e/support/scenarios';
+import { Scenarios, type Scenario } from './e2e/support/scenarios';
 
 // Este arquivo é relido em cada processo do Playwright: o que é sorteado fica no ambiente, que todos herdam.
 process.env.E2E_DIRECTORY ??= mkdtempSync(join(tmpdir(), 'seatline-e2e-'));
@@ -32,12 +32,13 @@ export default defineConfig({
         { name: 'webkit', testIgnore: 'media/**', use: devices['Desktop Safari'] },
         { name: 'media', testMatch: 'media/**/*.spec.ts', use: devices['Desktop Chrome'] },
     ],
-    webServer: Object.entries(Scenarios.all).map(([name, { port, now, seeder }]) => {
+    webServer: [...Object.entries(Scenarios.all).map(([name, { port, now, seeder, isRunning }]: [string, Scenario]) => {
         const database = join(process.env.E2E_DIRECTORY!, `${name}.sqlite`);
+        const schedule = isRunning ? '(php artisan schedule:work > /dev/null 2>&1 &) &&' : '';
 
         return {
             // Sem artisan serve: ele põe o servidor em outro grupo de processos, e o Playwright não consegue encerrar.
-            command: `touch '${database}' && php artisan migrate --force --seed --seeder='Database\\Seeders\\${seeder}' && cd public && exec php -S 127.0.0.1:${port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
+            command: `touch '${database}' && php artisan migrate --force --seed --seeder='Database\\Seeders\\${seeder}' && ${schedule} cd public && exec php -S 127.0.0.1:${port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
             url: `http://127.0.0.1:${port}/up`,
             reuseExistingServer: false,
             stdout: 'ignore' as const,
@@ -51,10 +52,17 @@ export default defineConfig({
                 PHP_CLI_SERVER_WORKERS: '3',
                 // Tem de ficar no passado: com o relógio à frente do real, o arquivo de sessão pareceria vencido. Por
                 // isso também o cookie de sessão não leva validade.
-                SEATLINE_FAKE_NOW: now,
+                [isRunning ? 'SEATLINE_DEMO_START' : 'SEATLINE_FAKE_NOW']: now,
                 SEATLINE_DEMO_PASSWORD: process.env.E2E_PASSWORD!,
                 SESSION_EXPIRE_ON_CLOSE: 'true',
             },
         };
-    }),
+    }), {
+        command: 'php -S 127.0.0.1:4374 -t site',
+        url: Scenarios.site,
+        reuseExistingServer: false,
+        stdout: 'ignore',
+        stderr: 'ignore',
+        env: { PHP_CLI_SERVER_WORKERS: '3' },
+    }],
 });
