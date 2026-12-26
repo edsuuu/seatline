@@ -2,7 +2,7 @@
 
 Laudo da etapa 5, em 26/12/2026, sobre o commit `d108100` da `work/build`. Comandos, saídas e a tabela dos 50 critérios estão em `docs/validacao.md`.
 
-**Atualização, 26/12/2026.** Uma revisão de fora reprovou o commit `34b2f91`: mesa com grupo sentado sumia do salão depois do fechamento, e nenhuma tela a liberava. Foi corrigido até o commit `b5c4681`, junto com a chamada da fila que atravessa o fechamento, os botões por cima da planta no celular e o gatilho do CI. O motivo de cada escolha está em `docs/decisoes.md`.
+**Atualização, 26/12/2026.** Uma revisão de fora reprovou o commit `34b2f91`: mesa com grupo sentado sumia do salão depois do fechamento, e nenhuma tela a liberava. Foi corrigido até o commit `b5c4681`, junto com a chamada da fila que atravessa o fechamento, os botões por cima da planta no celular e o gatilho do CI. O motivo de cada escolha está em `docs/decisoes.md`. Depois da aprovação entraram os ajustes até o commit `ca7cab3`, listados lá em "Ajustes antes da publicação".
 
 **Veredito: pronto para publicar.** Os 50 critérios passam e nada bloqueia. A ordem da publicação e o que só o dono pode testar estão em `docs/owner-steps.md`.
 
@@ -37,7 +37,7 @@ Nada.
 
 ## Tela ao lado da ficha
 
-Ficha da seção "Desenho" de `docs/arquitetura.md`. Os prints são do run 51922198872; os de 320 e 375 px do salão e da página, do run 51926473499.
+Ficha da seção "Desenho" de `docs/arquitetura.md`. Os prints são do run 51922198872; os de 320 e 375 px do salão e da página, do run 51926473499; os do salão em 375 px e na faixa de 768 px com a fila de três, do run 51930813403.
 
 | Item da ficha | Produto | Página | Prints |
 |---|---|---|---|
