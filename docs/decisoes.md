@@ -85,3 +85,7 @@ O repositório só tem `docs/`: nenhuma tarefa do plano começou. As nove tarefa
 - **Commits e branch.** Na `work/build`, com push só dela, sem PR e sem deploy. `pages.yml` é escrito com gatilho só na `main` e não é executado.
 
 Divergências que ficam para quem executa conferir, sem mudar regra por conta própria: a ficha de desenho pede o relógio da noite com passo de 10 min e o plano trabalha em quartos de hora (15 min); a ficha põe a ficha da mesa na coluna da porta e o plano fala em cartão de menu sobre a planta. Vale a ficha na tela; a reserva continua em quartos de hora. Registrar em `docs/decisions/T2.md` o que for feito.
+
+## Etapa final (26/12/2026)
+
+As decisões da página, do repositório e da revisão estão em `docs/decisions/T8.md`; o laudo, em `docs/revisao.md`. Ao contrário do que esta página supunha, o repositório está público desde 25/12/2026: a escolha de manter assim ou fechar é do dono.
