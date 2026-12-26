@@ -33,7 +33,7 @@ it('creates the house and the first manager in production without showing the pa
         ->and(json_encode($log->getRecords(), JSON_THROW_ON_ERROR))->not->toContain($password);
 
     $this->get('/reservar')->assertOk()->assertSee('ainda não abriu reservas');
-    $this->actingAs($user)->get('/painel')->assertOk()->assertSee('Nenhuma mesa cadastrada');
+    $this->actingAs($user)->get('/painel')->assertOk()->assertSee(['O salão ainda não tem mesas', 'Montar a planta']);
 
     $this->artisan('seatline:install')->assertFailed();
 });
