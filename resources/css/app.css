@@ -1,137 +1,575 @@
 @import 'tailwindcss';
 
-/* Telas do fio, sem identidade: os tokens e os componentes da ficha entram na etapa de desenho. */
+@font-face {
+    font-family: 'Bodoni Moda';
+    font-weight: 400 900;
+    font-display: swap;
+    src: url('/fonts/bodoni-moda.woff2') format('woff2');
+}
+
+/* Os seis papéis da ficha, no escuro. O tema claro troca os valores mais abaixo. */
+@theme {
+    --color-ground: #0e1f18;
+    --color-ink: #f3efe3;
+    --color-ink-soft: #b5bfb4;
+    --color-accent: #c9a227;
+    --color-on-accent: #1a1405;
+    --color-line: #2b4034;
+
+    /* Contorno de mesa e número dentro da mesa acesa, também da ficha. */
+    --color-brass: #c9a227;
+    --color-on-lit: #14251d;
+
+    --font-title: 'Bodoni Moda', 'Bodoni 72', Didot, serif;
+    --text-body: 1.0625rem;
+    --text-body--line-height: 1.5;
+    --text-note: 1rem;
+    --text-note--line-height: 1.45;
+    --text-title: 1.375rem;
+    --text-title--line-height: 1.25;
+    --text-menu: 2.75rem;
+    --text-menu--line-height: 1.05;
+}
+
 @layer base {
     :root {
-        color-scheme: light dark;
-        --surface: light-dark(#ffffff, #16181a);
-        --ink: light-dark(#1b1d1f, #f1f2f3);
-        --line: light-dark(#6b7075, #8d9399);
-        --alert: light-dark(#a11616, #ff9d9d);
+        color-scheme: dark;
+    }
+
+    [data-theme='light'] {
+        color-scheme: light;
+        --color-ground: #f7f5ee;
+        --color-ink: #14251d;
+        --color-ink-soft: #4a5a50;
+        --color-accent: #14553a;
+        --color-on-accent: #ffffff;
+        --color-line: #d5d2c4;
+        --color-brass: #8a6d00;
+        --color-on-lit: #f7f5ee;
     }
 
     body {
-        @apply text-lg;
-        background: var(--surface);
-        color: var(--ink);
+        @apply min-h-dvh bg-ground font-sans text-body text-ink;
     }
 
-    main {
-        @apply mx-auto w-full max-w-6xl p-4 md:p-8;
-    }
-
-    h1 {
-        @apply mb-6 text-3xl font-semibold;
-    }
-
-    h2 {
-        @apply mt-8 mb-3 text-xl font-semibold;
-    }
-
-    input,
-    button,
-    .time {
-        @apply min-h-11 rounded border px-3;
-        border-color: var(--line);
-    }
-
-    input {
-        @apply w-full min-w-0 bg-transparent;
-    }
-
-    button {
-        @apply cursor-pointer px-5 font-semibold;
+    h1,
+    h2,
+    h3 {
+        @apply font-title text-title font-semibold text-balance;
+        overflow-wrap: anywhere;
     }
 
     a {
-        @apply inline-flex min-h-11 items-center underline;
+        @apply underline decoration-brass underline-offset-4;
     }
 
-    :focus-visible,
-    .time:has(:focus-visible) {
-        outline: 3px solid var(--ink);
+    button,
+    summary,
+    select,
+    [type='radio'],
+    [type='checkbox'] {
+        cursor: pointer;
+    }
+
+    summary {
+        list-style: none;
+    }
+
+    summary::-webkit-details-marker {
+        display: none;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-accent);
         outline-offset: 2px;
-    }
-
-    dl {
-        @apply my-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2;
-    }
-
-    dt {
-        @apply font-semibold;
-    }
-
-    form {
-        @apply grid gap-5;
-    }
-
-    form button {
-        @apply justify-self-start;
     }
 }
 
 @layer components {
-    .fields {
-        @apply grid gap-4 md:grid-cols-3;
+    .icon {
+        @apply size-5 shrink-0;
     }
 
-    .fields label {
-        @apply grid gap-1 font-semibold;
+    /* Cartão de menu: filete de latão por fora, filete fino por dentro. */
+    .menu-card {
+        @apply bg-ground;
+        border: 1.5px solid var(--color-brass);
+        outline: 1px solid var(--color-line);
+        outline-offset: -7px;
     }
 
-    .times {
-        @apply mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8;
+    .button {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-ink-soft px-4 py-2 text-center font-semibold text-ink no-underline;
     }
 
-    .time {
-        @apply relative flex cursor-pointer items-center justify-center;
+    .button:hover {
+        @apply border-ink;
     }
 
-    .time input {
-        @apply absolute inset-0 min-h-0 cursor-pointer appearance-none border-0;
+    .button:active {
+        @apply translate-y-px;
     }
 
-    .time:has(:checked) {
-        background: var(--ink);
-        color: var(--surface);
+    .button[disabled] {
+        @apply cursor-default border-line text-ink-soft;
     }
 
-    .tables {
-        @apply grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6;
+    .button-primary {
+        @apply border-accent bg-accent text-on-accent;
     }
 
-    .tables li {
-        @apply grid rounded border p-3;
-        border-color: var(--line);
+    .button-primary:hover {
+        @apply border-ink;
     }
 
-    .reservations li {
-        @apply flex flex-wrap items-center justify-between gap-3 border-b py-3;
-        border-color: var(--line);
+    .button-primary[disabled] {
+        @apply bg-transparent text-ink-soft;
     }
 
-    .problem {
-        color: var(--alert);
-        font-weight: 600;
+    .field {
+        @apply grid content-start gap-1;
     }
 
+    .field > label,
+    .group-label {
+        @apply font-semibold;
+    }
+
+    .control {
+        @apply min-h-11 w-full min-w-0 rounded-sm border border-ink-soft bg-ground px-3 py-2 text-ink;
+    }
+
+    .control[aria-invalid='true'] {
+        border-width: 2px;
+        border-color: var(--color-ink);
+    }
+
+    .field-error {
+        @apply flex items-start gap-2 text-note font-semibold;
+    }
+
+    .notice {
+        @apply flex items-start gap-3 border border-brass bg-ground px-4 py-3;
+    }
+
+    .notice > .icon {
+        @apply mt-0.5 text-brass;
+    }
+
+    .bait {
+        @apply absolute size-px overflow-hidden;
+        clip-path: inset(50%);
+    }
+
+    /* Escolha em forma de mesa: apagada, contorno de latão; escolhida, acesa. */
+    .plate {
+        @apply relative flex min-h-12 items-center gap-3;
+    }
+
+    .plate input {
+        @apply absolute inset-0 z-10 size-full appearance-none opacity-0;
+    }
+
+    .plate-top {
+        @apply grid size-16 shrink-0 place-items-center rounded-full font-semibold tabular-nums;
+        border: 1.5px solid var(--color-brass);
+    }
+
+    .plate-small .plate-top {
+        @apply size-12;
+    }
+
+    .plate:hover .plate-top {
+        border-color: var(--color-ink);
+    }
+
+    .plate input:checked + .plate-top {
+        @apply border-ink bg-ink text-on-lit;
+    }
+
+    .plate input:focus-visible + .plate-top {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 3px;
+    }
+
+    /* Menu do painel: faixa no alto; a partir de 1280 px, cartão em pé no canto da planta. */
+    .staff-menu {
+        @apply relative z-20 flex items-center gap-1 border-b border-line px-2 py-1 md:gap-4 md:px-6 md:py-2;
+    }
+
+    .staff-menu nav {
+        @apply flex-1;
+    }
+
+    .staff-menu nav ul {
+        @apply flex justify-around md:justify-start md:gap-1;
+    }
+
+    .staff-menu nav a {
+        @apply flex min-h-11 items-center px-1.5 text-note font-semibold text-ink-soft no-underline md:px-4 md:text-body;
+        border-bottom: 2px solid transparent;
+    }
+
+    .staff-menu nav a:hover {
+        @apply text-ink;
+    }
+
+    .staff-menu nav a[aria-current] {
+        @apply text-ink;
+        border-bottom-color: var(--color-brass);
+    }
+
+    .house > summary {
+        @apply flex min-h-11 min-w-11 items-center justify-center gap-2 md:justify-start;
+    }
+
+    .house-name {
+        @apply sr-only font-title text-title font-semibold md:not-sr-only md:max-w-80 md:truncate;
+    }
+
+    .house-options {
+        @apply absolute top-full left-2 z-30 grid w-72 max-w-[calc(100vw-1rem)] gap-1 border border-brass bg-ground p-3 md:left-6;
+    }
+
+    .house-options a,
+    .house-options button {
+        @apply flex min-h-11 w-full items-center gap-3 px-2 text-left font-semibold text-ink no-underline;
+    }
+
+    .house-options a:hover,
+    .house-options button:hover {
+        text-decoration: underline;
+        text-decoration-color: var(--color-brass);
+    }
+
+    .house[open] .house-chevron {
+        rotate: 180deg;
+    }
+
+    @variant xl {
+        .staff-menu {
+            @apply absolute top-6 right-6 grid w-68 gap-3 border border-brass bg-ground px-6 py-6;
+            border-width: 1.5px;
+            outline: 1px solid var(--color-line);
+            outline-offset: -7px;
+        }
+
+        .staff-menu nav ul {
+            @apply grid gap-0;
+        }
+
+        .staff-menu nav a {
+            @apply justify-between border-b border-line px-1 py-3 text-title font-normal;
+        }
+
+        .staff-menu nav li:last-child a {
+            border-bottom-color: transparent;
+        }
+
+        .staff-menu nav a[aria-current]::after {
+            content: '';
+            @apply size-3 rounded-full bg-ink;
+        }
+
+        .house-name {
+            @apply max-w-none text-menu whitespace-normal;
+            overflow-wrap: anywhere;
+        }
+
+        .house-options {
+            @apply static w-full border-0 border-y border-line px-0 py-2;
+        }
+    }
+
+    .staff-page {
+        @apply px-4 py-6 md:px-8 md:py-8 xl:min-h-dvh xl:pr-84;
+    }
+
+    /* Salão e editor: a planta é a tela. */
+    .floor-page {
+        @apply grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)];
+        height: max(100dvh, 34rem);
+    }
+
+    .floor-page > main {
+        grid-row: 2;
+    }
+
+    .floor {
+        @apply grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(8rem,1fr)_auto_auto] lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto];
+    }
+
+    .stage {
+        @apply flex min-h-0 min-w-0 flex-col lg:order-2 xl:pr-76;
+    }
+
+    .stage-area {
+        @apply relative min-h-0 flex-1;
+    }
+
+    .plan-scroll {
+        @apply absolute inset-0 overflow-auto overscroll-contain;
+    }
+
+    .door {
+        @apply max-h-[55dvh] overflow-y-auto border-t border-line bg-ground px-4 lg:order-1 lg:max-h-none lg:border-t-0 lg:border-r lg:px-5 lg:py-6;
+    }
+
+    .night-clock {
+        @apply border-t border-line bg-ground px-4 pt-1 pb-3 lg:order-3 lg:col-span-2 lg:px-8 lg:pt-2;
+    }
+
+    /* A planta cresce até caber na área; menor que 85% do tamanho natural ela não fica, e a área rola. */
     .plan {
-        @apply w-full max-w-3xl border;
-        border-color: var(--line);
+        @apply block min-h-full min-w-full select-none;
     }
 
-    .plan g {
-        cursor: grab;
-        touch-action: none;
+    .room {
+        fill: none;
+        stroke: var(--color-line);
+        stroke-width: 2;
     }
 
-    .plan rect {
-        fill: var(--surface);
-        stroke: var(--ink);
+    .fixture rect {
+        fill: var(--color-line);
+    }
+
+    .fixture text {
+        fill: var(--color-ink);
+        font-size: 16px;
+        text-anchor: middle;
+        dominant-baseline: central;
+    }
+
+    .join {
+        stroke: var(--color-brass);
+        stroke-width: 10;
+    }
+
+    .join[data-hidden] {
+        visibility: hidden;
+    }
+
+    .dining-table {
+        color: var(--color-ink);
+        cursor: pointer;
+        outline: none;
+    }
+
+    .dining-table .top {
+        fill: var(--color-ground);
+        stroke: var(--color-brass);
         stroke-width: 1.5;
     }
 
-    .plan text {
-        fill: var(--ink);
+    .dining-table .chair {
+        fill: var(--color-ground);
+        stroke: var(--color-ink-soft);
+        stroke-width: 1;
+    }
+
+    .dining-table text {
+        fill: currentColor;
+        font-size: 15px;
+        text-anchor: middle;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dining-table .number {
+        font-size: 26px;
+        font-weight: 700;
+    }
+
+    .dining-table .ring {
+        fill: none;
+        stroke: none;
+    }
+
+    .dining-table:hover .top {
+        stroke-width: 3;
+    }
+
+    .dining-table[aria-pressed='true'] .ring {
+        stroke: var(--color-ink);
+        stroke-width: 2;
+    }
+
+    .dining-table:focus-visible .ring {
+        stroke: var(--color-accent);
+        stroke-width: 3;
+    }
+
+    .dining-table[data-state='seated'],
+    .dining-table[data-state='overdue'] {
+        color: var(--color-on-lit);
+    }
+
+    .dining-table[data-state='seated'] :is(.top, .chair),
+    .dining-table[data-state='overdue'] :is(.top, .chair) {
+        fill: var(--color-ink);
+        stroke: var(--color-ink);
+    }
+
+    .dining-table[data-state='overdue'] .top {
+        stroke: var(--color-brass);
+        stroke-width: 6;
+        stroke-dasharray: 10 7;
+    }
+
+    .dining-table[data-state='late'] .top {
+        stroke-width: 4;
+    }
+
+    .dining-table[data-state='called'] .top {
+        stroke-width: 4;
+        stroke-dasharray: 2 6;
+        stroke-linecap: round;
+    }
+
+    .dining-table[data-state='out_of_use'] {
+        color: var(--color-ink-soft);
+    }
+
+    .dining-table[data-state='out_of_use'] .top {
+        stroke: var(--color-ink-soft);
+        stroke-dasharray: 6 6;
+    }
+
+    .dining-table[data-state='out_of_use'] .chair {
+        display: none;
+    }
+
+    .trouble circle {
+        fill: var(--color-accent);
+        stroke: var(--color-ground);
+        stroke-width: 3;
+    }
+
+    .trouble {
+        color: var(--color-on-accent);
+    }
+
+    .plan[data-settling] .dining-table {
+        animation: settle 120ms ease-out;
+    }
+
+    /* display: block porque touch-action não vale em elemento de linha, e <g> nasce assim. */
+    .movable {
+        display: block;
+        cursor: grab;
+        touch-action: none;
+        outline: none;
+    }
+
+    .fixture .ring {
+        fill: none;
+        stroke: none;
+    }
+
+    .movable .ring {
+        pointer-events: all;
+    }
+
+    .fixture.movable[aria-pressed='true'] .ring {
+        stroke: var(--color-ink);
+        stroke-width: 2;
+    }
+
+    .fixture.movable:focus-visible .ring {
+        stroke: var(--color-accent);
+        stroke-width: 3;
+    }
+
+    /* Relógio da noite. As marcas ficam recuadas meia bolinha para baterem com o valor da faixa. */
+    .clock-marks {
+        @apply block w-full overflow-visible px-3.5;
+    }
+
+    .clock-marks line {
+        stroke: var(--color-brass);
+        stroke-width: 1.5;
+    }
+
+    .clock-marks circle {
+        fill: var(--color-brass);
+    }
+
+    .clock-marks text {
+        fill: var(--color-ink-soft);
+        font-size: 15px;
+        text-anchor: middle;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .clock-marks rect {
+        fill: var(--color-ground);
+        stroke: var(--color-brass);
+        stroke-width: 1.5;
+    }
+
+    .clock-marks rect[data-present] {
+        fill: var(--color-ink);
+        stroke: var(--color-ink);
+    }
+
+    .clock-range {
+        @apply block h-11 w-full cursor-pointer appearance-none bg-transparent;
+        touch-action: pan-y;
+    }
+
+    .clock-range::-webkit-slider-runnable-track {
+        height: 2px;
+        background: var(--color-ink-soft);
+    }
+
+    .clock-range::-moz-range-track {
+        height: 2px;
+        background: var(--color-ink-soft);
+    }
+
+    .clock-range::-webkit-slider-thumb {
+        appearance: none;
+        width: 28px;
+        height: 28px;
+        margin-top: -13px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--color-accent);
+    }
+
+    .clock-range::-moz-range-thumb {
+        width: 28px;
+        height: 28px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--color-accent);
+    }
+
+    .day-table th {
+        @apply border-b border-brass py-3 pr-4 text-left align-bottom font-semibold;
+    }
+
+    .day-table td {
+        @apply border-b border-line py-3 pr-4 align-top;
+    }
+
+    .day-table :is(th, td):last-child {
+        @apply pr-0;
+    }
+}
+
+@keyframes settle {
+    from {
+        opacity: 0.6;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
     }
 }
