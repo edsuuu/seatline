@@ -22,6 +22,7 @@
 
                 @if ($card['open']['isCalled'])
                     <p>Chamado da fila. A mesa espera por ele até o fim da tolerância.</p>
+                    @if (! is_null($card['calledEntryId'])) <x-waitlist.call-actions :id="$card['calledEntryId']" :name="$card['open']['name']" /> @endif
                 @else
                     @if ($card['open']['isSeated'])
                         <button type="button" class="button button-primary" wire:click="release({{ $card['open']['id'] }})" wire:loading.attr="disabled">Liberar mesa</button>
@@ -70,6 +71,34 @@
             </section>
         @endif
 
+        @if (! is_null($card['callers']) && ! $card['callers']['isQueueEmpty'])
+            <section class="grid gap-3 border-t border-line pt-4" aria-labelledby="call-title">
+                <h3 id="call-title">Chamar da fila</h3>
+                @if (is_null($card['callers']['suggestion']))
+                    <p class="text-ink-soft">Ninguém da fila cabe nesta mesa agora.</p>
+                @else
+                    <p>
+                        O próximo que cabe é <strong class="wrap-anywhere">{{ $card['callers']['suggestion']['name'] }}</strong>, {{ $card['callers']['suggestion']['party'] }}, esperando há {{ $card['callers']['suggestion']['waited'] }} min.
+                        @if (! is_null($card['callers']['suggestion']['joined'])) Usa as mesas {{ $card['callers']['suggestion']['joined'] }}. @endif
+                    </p>
+                    <button type="button" class="button button-primary wrap-anywhere" wire:click="callGroup({{ $card['callers']['suggestion']['id'] }}, '{{ $card['callers']['suggestion']['tableIds'] }}')" wire:loading.attr="disabled">Chamar {{ $card['callers']['suggestion']['name'] }}</button>
+                @endif
+                @if (! empty($card['callers']['others']))
+                    <details wire:ignore.self wire:key="other-callers">
+                        <summary class="flex min-h-11 items-center gap-2 font-semibold underline decoration-brass underline-offset-4">Escolher outro grupo<x-icon.chevron-down /></summary>
+                        <ul>
+                            @foreach ($card['callers']['others'] as $caller)
+                                <li class="flex items-center justify-between gap-3 border-b border-line py-2" wire:key="caller-{{ $caller['id'] }}">
+                                    <span class="min-w-0"><strong class="block wrap-anywhere">{{ $caller['position'] }}. {{ $caller['name'] }}</strong><span class="text-note text-ink-soft">{{ $caller['party'] }}, há {{ $caller['waited'] }} min</span></span>
+                                    <button type="button" class="button" wire:click="callGroup({{ $caller['id'] }}, '{{ $caller['tableIds'] }}')" aria-label="Chamar {{ $caller['name'] }}">Chamar</button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </details>
+                @endif
+            </section>
+        @endif
+
         @if ($card['canWalkIn'])
             <form class="grid gap-3 border-t border-line pt-4" wire:submit="seatWalkIn">
                 <h3>Chegou sem reserva</h3>
@@ -77,7 +106,7 @@
                     <x-ui.input label="Pessoas" name="walkInSize" type="number" inputmode="numeric" min="1" max="{{ $card['table']['max_seats'] }}" wire:model="walkInSize" />
                     <x-ui.input label="Nome, se quiser" name="walkInName" type="text" maxlength="120" autocomplete="off" wire:model="walkInName" />
                 </div>
-                <button @class(['button', 'button-primary' => is_null($card['open'])]) wire:loading.attr="disabled">Sentar sem reserva</button>
+                <button @class(['button', 'button-primary' => is_null($card['open']) && is_null($card['callers']['suggestion'] ?? null)]) wire:loading.attr="disabled">Sentar sem reserva</button>
             </form>
         @endif
 

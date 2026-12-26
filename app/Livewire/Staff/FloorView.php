@@ -13,8 +13,10 @@ use App\Models\Venue;
 use App\Models\WaitlistEntry;
 use App\Services\Booking\ReservationService;
 use App\Services\Shift\ShiftBoardService;
+use App\Services\Waitlist\WaitlistService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -28,7 +30,7 @@ use Livewire\Component;
  */
 final class FloorView extends Component
 {
-    use ReportsOutcome;
+    use HandlesQueue;
 
     private const int CLOCK_STEP_MINUTES = 10;
 
@@ -57,6 +59,10 @@ final class FloorView extends Component
     {
         $this->reset('tableId', 'reservationId', 'moveTo', 'newPartySize', 'walkInSize', 'walkInName', 'notice', 'problem');
     }
+
+    // A coluna da porta é outro componente: quando ela muda a fila, a planta se redesenha na hora.
+    #[On('queue-changed')]
+    public function refreshFloor(): void {}
 
     public function toggleDoor(): void
     {
@@ -325,7 +331,7 @@ final class FloorView extends Component
      * @param  array<int, Row>  $rows
      * @return array<string, mixed>
      */
-    private function cardView(array $table, array $rows, SlotClock $clock, ReservationService $reservationService): array
+    private function cardView(array $table, array $rows, SlotClock $clock, ReservationService $reservationService, WaitlistService $waitlistService): array
     {
         $own = array_filter($rows, fn (array $row): bool => in_array($table['id'], $row['table_ids'], true) && in_array($row['group'], ['arriving', 'late', 'called', 'seated'], true));
         $open = $own[$this->reservationId ?? 0] ?? $own[$table['shownReservationId'] ?? 0] ?? null;
@@ -347,12 +353,17 @@ final class FloorView extends Component
             }
         }
 
+        $canWalkIn = ! $table['isOutOfUse'] && ! in_array($table['state'], ['seated', 'overdue', 'called'], true);
+        $calledId = ($open['group'] ?? null) === 'called' ? WaitlistEntry::query()->where('reservation_id', $open['id'])->value('id') : null;
+
         return [
             'table' => $table,
+            'calledEntryId' => $calledId,
+            'callers' => $canWalkIn ? $this->callers($table['id'], $waitlistService) : null,
             'open' => is_null($open) ? null : $this->rowView($open, $clock),
             'others' => $others,
             'targets' => $targets,
-            'canWalkIn' => ! $table['isOutOfUse'] && ! in_array($table['state'], ['seated', 'overdue', 'called'], true),
+            'canWalkIn' => $canWalkIn,
         ];
     }
 
@@ -402,14 +413,46 @@ final class FloorView extends Component
     }
 
     /**
-     * @return list<int>
+     * Quem da fila pode ir para esta mesa agora, sozinha ou numa junção. O primeiro que cabe é a sugestão.
+     *
+     * @return array{suggestion: array<string, mixed>|null, others: list<array<string, mixed>>, isQueueEmpty: bool}
      */
-    private function tableIdsFrom(string $value): array
+    private function callers(int $tableId, WaitlistService $waitlistService): array
     {
-        return preg_match('/^\d{1,9}(,\d{1,9}){0,3}$/', $value) === 1 ? array_map(intval(...), explode(',', $value)) : [];
+        $queue = $waitlistService->queue();
+        $suggestion = null;
+        $others = [];
+        foreach ($queue as $place) {
+            $units = array_values(array_filter($place['units'], fn (array $unit): bool => in_array($tableId, $unit['table_ids'], true)));
+            if (empty($units)) {
+                continue;
+            }
+
+            $entry = $place['entry'];
+            $fitting = array_find($units, fn (array $unit): bool => $unit['min_seats'] <= $entry->party_size);
+            $unit = $fitting ?? $units[0];
+            $caller = [
+                'id' => $entry->id,
+                'position' => $place['position'],
+                'name' => $entry->guest_name ?? 'Grupo sem nome',
+                'party' => Reservation::partyLabel($entry->party_size),
+                'waited' => $entry->waitedMinutes(),
+                'tableIds' => implode(',', $unit['table_ids']),
+                'joined' => count($unit['table_ids']) > 1 ? $unit['label'] : null,
+            ];
+            if (is_null($suggestion) && ! is_null($fitting)) {
+                $suggestion = $caller;
+
+                continue;
+            }
+
+            $others[] = $caller;
+        }
+
+        return ['suggestion' => $suggestion, 'others' => $others, 'isQueueEmpty' => empty($queue)];
     }
 
-    public function render(ShiftBoardService $shiftBoardService, ReservationService $reservationService): View
+    public function render(ShiftBoardService $shiftBoardService, ReservationService $reservationService, WaitlistService $waitlistService): View
     {
         $venue = Venue::query()->first();
         $board = $shiftBoardService->board();
@@ -436,7 +479,7 @@ final class FloorView extends Component
             }
         }
 
-        $waiting = WaitlistEntry::query()->where('business_date', $board['business_date'])->where('status', WaitlistStatus::Waiting)->count();
+        $waiting = WaitlistEntry::query()->where('business_date', $board['business_date'])->whereIn('status', [WaitlistStatus::Waiting, WaitlistStatus::Called])->count();
         $selected = array_find($tables, fn (array $table): bool => $table['id'] === $this->tableId);
 
         return view('livewire.staff.floor-view', [
@@ -448,18 +491,9 @@ final class FloorView extends Component
             'conflicts' => $conflicts,
             'stoppedSince' => $board['is_clock_stopped'] ? $this->lastTickLabel($venue) : null,
             'arrivals' => $arrivals,
-            'arrivalsLabel' => match (count($arrivals)) {
-                0 => 'Ninguém chegando',
-                1 => '1 grupo chegando',
-                default => count($arrivals).' grupos chegando',
-            },
-            'waitingLabel' => match ($waiting) {
-                0 => 'Ninguém esperando mesa.',
-                1 => '1 grupo esperando mesa.',
-                default => "{$waiting} grupos esperando mesa.",
-            },
+            'doorLabel' => "{$waiting} na fila, ".count($arrivals).' chegando',
             'clock' => is_null($board['night']) ? null : $this->clockView($venue, $board['night'], $board['reservations'], $selected),
-            'card' => is_null($selected) ? null : $this->cardView($selected, $rows, $venue->clock(), $reservationService),
+            'card' => is_null($selected) ? null : $this->cardView($selected, $rows, $venue->clock(), $reservationService, $waitlistService),
         ]);
     }
 }

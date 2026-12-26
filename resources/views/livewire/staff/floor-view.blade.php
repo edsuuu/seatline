@@ -92,10 +92,11 @@
             <aside class="door" wire:key="door" aria-label="Na porta">
                 <button type="button" class="flex min-h-11 w-full items-center justify-between gap-3 text-left lg:hidden" wire:click="toggleDoor" aria-expanded="{{ $isDoorOpen ? 'true' : 'false' }}" aria-controls="door-list">
                     <span class="font-title text-title font-semibold">Na porta</span>
-                    <span class="text-note">{{ $arrivalsLabel }}</span>
+                    <span class="text-note">{{ $doorLabel }}</span>
                 </button>
                 <div id="door-list" @class(['gap-6 pb-4 lg:grid lg:pb-0', 'grid' => $isDoorOpen, 'hidden' => ! $isDoorOpen])>
                     <h2 class="hidden text-menu lg:block">Na porta</h2>
+                    <livewire:staff.door-queue wire:key="door-queue" />
                     <section class="grid gap-2">
                         <h3>Chegam na próxima hora</h3>
                         @if (empty($arrivals)) <p class="text-ink-soft">Nenhuma reserva até lá.</p> @endif
@@ -113,10 +114,6 @@
                                 </li>
                             @endforeach
                         </ul>
-                    </section>
-                    <section class="grid gap-2" aria-label="Fila de espera">
-                        <h3>Fila de espera</h3>
-                        <p class="text-ink-soft">{{ $waitingLabel }}</p>
                     </section>
                 </div>
             </aside>
