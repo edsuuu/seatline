@@ -55,7 +55,7 @@ app/
     Waitlist/    Join, Show                      entrada pela porta e página do cliente
     Staff/       Login
                  FloorView, DoorQueue            vista Salão: planta, relógio da noite, cartão da mesa; a fila na porta
-                 ReservationsView, Closures      vista Reservas: tabela do dia, criar reserva; bloqueios
+                 ReservationsView, ReservationForm, Closures   vista Reservas: tabela do dia, criar reserva; bloqueios
                  ReportView, Notices             vista Relatório: acerto, faltas; avisos
                  FloorEditor, Settings           do gerente: planta e ajustes
   Console/       InstallCommand, UserCommand, TickCommand, PruneCommand, WaitBenchmarkCommand
@@ -66,7 +66,7 @@ app/
   Mail/          ReservationConfirmed, ReservationCancelled, WaitlistJoined, WaitlistCalled
 routes/          web.php (público), staff.php (equipe, em /painel), console.php (agenda)
 tests/           Unit/Domain, Feature/**, Race (processos reais)
-e2e/             Playwright: smoke, booking, floor, shift, waitlist, journey, layout, site; support/; media/
+e2e/             Playwright: booking, floor, shift, waitlist, journey, layout, site; support/; media/
 site/            página estática, sem build
 ```
 
@@ -269,9 +269,9 @@ Só em `127.0.0.1`. Quem sobe, encerra pelo PID, em `finally`, e confere no fim.
 | 4370 | `composer dev` (servidor e agendador) |
 | 4371 | PostgreSQL de teste (`seatline:with-postgres`) |
 | 4372 | servidor do teste de navegador (padrão de `E2E_PORT`) |
-| 4373 | servidor do teste de navegador da segunda tarefa em paralelo |
+| 4373 | servidor do teste de navegador da página `site/` |
 | 4374 | `site/` servido para o teste da página |
-| 4375 a 4379 | livres |
+| 4375 a 4379 | as outras casas do teste de navegador (`e2e/support/scenarios.ts`) |
 
 ## Desenho
 
@@ -283,7 +283,7 @@ O que este projeto acrescenta, porque a ficha não cobre:
 
   | Vista | O que tem |
   |---|---|
-  | Salão (`/painel`) | a planta como tela; a fila na porta, à esquerda; o relógio da noite embaixo, com as reservas presas nele; o cartão de menu em pé sobre a planta mostra a mesa escolhida e as ações dela |
+  | Salão (`/painel`) | a planta como tela; a fila na porta, à esquerda; o relógio da noite embaixo, com as reservas presas nele; o cartão de menu em pé sobre a planta, com o nome da casa e as vistas; a mesa escolhida e as ações dela tomam a coluna da porta |
   | Reservas (`/painel/reservas`) | a única tabela do produto: reservas do dia de serviço, com filtro por estado; criar reserva; as faltas do contato; os bloqueios de datas |
   | Relatório (`/painel/relatorio`) | acerto da estimativa, faltas de reserva e de chamada, avisos da noite com reenviar |
 
@@ -302,7 +302,7 @@ O que este projeto acrescenta, porque a ficha não cobre:
 - **Página (Playwright, TypeScript)**:
   - Projetos do `playwright.config.ts`: `chromium`, `firefox` e `webkit`, que rodam no CI, e `local`, que usa o Chrome já instalado neste Mac. As larguras (320, 375, 768, 1024, 1440, 1920), os temas e a preferência de movimento também ficam nesse arquivo.
   - `e2e/layout.spec.ts` abre cada tela de `e2e/support/screens.ts`, em cada estado, em cada combinação, e reprova com rolagem lateral, texto cortado ou sobreposto, alvo menor que 24 px, menu ou diálogo inalcançável, imagem quebrada, erro no console e contraste abaixo de AA (axe, com as regras de WCAG 2.2 AA). Tela nova entra nessa lista na mesma tarefa em que nasce.
-  - Os testes de fluxo (`smoke`, `booking`, `floor`, `shift`, `waitlist`, `journey`, `site`) rodam nos três navegadores, em 375 e em 1440 px.
+  - Os testes de fluxo (`booking`, `floor`, `shift`, `waitlist`, `journey`, `site`) rodam nos três navegadores, em 375 e em 1440 px.
   - `e2e/support/test.ts` derruba qualquer teste com violação de CSP ou erro de console.
   - Servidor próprio por execução, banco SQLite numa pasta de `mktemp`, perfil do navegador em pasta temporária, sem janela.
   - `e2e/media/` tira os prints de `docs/evidencias/design/` e grava o vídeo. Não entra na suíte do CI.
