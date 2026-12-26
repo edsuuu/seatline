@@ -64,6 +64,14 @@ it('refuses tampered submissions', function (string $property, mixed $value): vo
     'broken email' => ['guestEmail', 'lia'],
 ]);
 
+it('keeps the chosen time when it still serves the new choice', function (): void {
+    $this->openVenue();
+    $slot = $this->slot('2026-11-13 20:00');
+
+    filledForm($slot)->set('partySize', 3)->assertSet('startSlot', $slot)
+        ->set('date', '2026-11-14')->assertSet('startSlot', null);
+});
+
 it('says in words when there is no table left', function (): void {
     $this->openVenue();
     filledForm($this->slot('2026-11-13 20:00'))->call('confirm');

@@ -45,7 +45,6 @@ final class Form extends Component
     public function updated(string $property): void
     {
         if (in_array($property, ['date', 'partySize'], true)) {
-            $this->startSlot = null;
             $this->resetErrorBag();
         }
     }
@@ -116,15 +115,18 @@ final class Form extends Component
         $hasValidChoice = $partySize >= 1 && $partySize <= $venue->max_party_online
             && Validator::make(['date' => $this->date], ['date' => ['required', 'date_format:Y-m-d']])->passes();
 
+        $starts = $hasValidChoice ? $reservationService->starts($venue, $this->date, $partySize) : [];
+        if (! in_array((int) $this->startSlot, array_column($starts, 'slot'), true)) {
+            $this->startSlot = null;
+        }
+
         return view('livewire.booking.form', [
             'venueName' => $venue->name,
             'isOpen' => true,
             'firstDate' => $today,
             'lastDate' => $venue->clock()->dateAfter($today, $venue->horizon_days),
             'maximumParty' => $venue->max_party_online,
-            'periods' => $hasValidChoice
-                ? collect($reservationService->starts($venue, $this->date, $partySize))->groupBy('period_name')->all()
-                : [],
+            'periods' => collect($starts)->groupBy('period_name')->all(),
         ]);
     }
 }
