@@ -1,0 +1,21 @@
+{
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "dev": "vite",
+        "e2e": "playwright test --project=chromium --project=firefox --project=webkit",
+        "shots": "playwright test --project=media --workers=1"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "4.14.1",
+        "@fontsource-variable/bodoni-moda": "5.3.1",
+        "@playwright/test": "1.66.1",
+        "@tailwindcss/vite": "4.3.5",
+        "embedded-postgres": "18.7.0-beta.19",
+        "laravel-vite-plugin": "3.2.2",
+        "lucide-static": "1.96.0",
+        "tailwindcss": "4.3.5",
+        "vite": "8.4.5"
+    }
+}
