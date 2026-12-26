@@ -3,6 +3,7 @@ name: ci
 on:
   push:
     branches: [work/build]
+    paths-ignore: ['docs/**']
   workflow_dispatch:
 
 permissions:
