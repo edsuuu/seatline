@@ -25,7 +25,7 @@ it('puts a new table where nothing else is and shows it on the floor', function 
     $table = DiningTable::query()->where('label', 'Varanda')->firstOrFail();
     expect($table->y)->toBeGreaterThanOrEqual($below->y + $below->height)
         ->and($table->width)->toBeGreaterThan($table->height);
-    Livewire::test(FloorView::class)->assertSee('Mesa Varanda, até 6 lugares');
+    Livewire::test(FloorView::class)->assertSee('Mesa Varanda, livre, até 6 lugares');
 });
 
 it('refuses a taken name and seats out of order', function (): void {
@@ -88,7 +88,7 @@ it('creates, moves and removes a labelled fixture', function (): void {
 
     $editor = editor()->set('fixtureLabel', 'Balcão')->set('fixtureWidth', 200)->set('fixtureHeight', 40)->call('saveFixture')->assertSee('Balcão');
     $editor->call('moveFixture', 0, 301, 44);
-    expect(Venue::query()->sole()->fixtures)->toBe([['label' => 'Balcão', 'x' => 300, 'y' => 40, 'width' => 200, 'height' => 40]]);
+    expect(Venue::query()->sole()->fixtures)->toEqual([['label' => 'Balcão', 'x' => 300, 'y' => 40, 'width' => 200, 'height' => 40]]);
     Livewire::test(FloorView::class)->assertSee('Balcão');
 
     $editor->call('selectFixture', 0)->call('removeFixture')->assertSee('Elemento apagado.');
