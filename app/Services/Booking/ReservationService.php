@@ -25,6 +25,8 @@ use LogicException;
  * Vida inteira da reserva. Ordem das travas em toda operação: linha da reserva, mesas por id, quartos.
  *
  * @phpstan-import-type Start from Availability
+ *
+ * @phpstan-type FreeUnit array{table_ids: list<int>, label: string, min_seats: int, max_seats: int}
  */
 final readonly class ReservationService
 {
@@ -50,7 +52,7 @@ final readonly class ReservationService
      * Mesas e junções em uso que recebem o grupo e estão livres no período, menos as da própria reserva. O mínimo de
      * lugares não conta: quem escolhe à mão pode pôr duas pessoas numa mesa de seis.
      *
-     * @return list<array{table_ids: list<int>, label: string, max_seats: int}>
+     * @return list<FreeUnit>
      */
     public function freeUnits(int $fromSlot, int $untilSlot, int $partySize, ?int $reservationId = null): array
     {
@@ -71,6 +73,7 @@ final readonly class ReservationService
                 $units[] = [
                     'table_ids' => $unit['table_ids'],
                     'label' => implode('+', array_map(fn (int $tableId): string => (string) $labels[$tableId], $unit['table_ids'])),
+                    'min_seats' => $unit['min_seats'],
                     'max_seats' => $unit['max_seats'],
                 ];
             }

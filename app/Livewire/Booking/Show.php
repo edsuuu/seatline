@@ -9,10 +9,10 @@ use App\Domain\SlotClock;
 use App\Exceptions\BookingException;
 use App\Models\Reservation;
 use App\Models\Venue;
+use App\Services\Access\AttemptLimiter;
 use App\Services\Booking\ReservationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -23,20 +23,9 @@ final class Show extends Component
 
     public string $problem = '';
 
-    // Só o segredo errado conta para o limite: o link certo nunca é barrado.
-    public function mount(string $token): void
+    public function mount(string $token, AttemptLimiter $attemptLimiter): void
     {
-        $reservation = Reservation::findByToken($token);
-        if (! is_null($reservation)) {
-            $this->reservationId = $reservation->id;
-
-            return;
-        }
-
-        $key = 'wrong-link:'.request()->ip();
-        abort_if(RateLimiter::tooManyAttempts($key, (int) config('seatline.limits.wrong_link_per_hour')), 429);
-        RateLimiter::hit($key, 3600);
-        abort(404);
+        $this->reservationId = Reservation::findByToken($token)->id ?? $attemptLimiter->refuseLink();
     }
 
     public function cancel(ReservationService $reservationService): void

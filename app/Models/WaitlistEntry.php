@@ -41,12 +41,22 @@ final class WaitlistEntry extends Model
 
     protected $hidden = ['token_hash', 'token_encrypted'];
 
-    /**
-     * Página do cliente. A rota nasce com a tela, na etapa das telas da fila.
-     */
     public function address(): string
     {
-        return url('/fila/'.$this->token_encrypted);
+        return route('waitlist.show', ['token' => $this->token_encrypted]);
+    }
+
+    public function waitedMinutes(): int
+    {
+        return intdiv(max(0, now()->getTimestamp() - $this->joined_at), 60);
+    }
+
+    /**
+     * Minutos até a chamada vencer, para cima; zero quando já venceu. Nulo para quem não foi chamado.
+     */
+    public function callMinutesLeft(): ?int
+    {
+        return $this->status === WaitlistStatus::Called ? max(0, (int) ceil(((int) $this->call_expires_at - now()->getTimestamp()) / 60)) : null;
     }
 
     /**

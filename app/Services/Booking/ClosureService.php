@@ -41,9 +41,12 @@ final readonly class ClosureService
         });
     }
 
+    /**
+     * @throws BookingException
+     */
     public function remove(int $closureId): void
     {
-        Closure::query()->whereKey($closureId)->delete();
+        $this->transaction('remove_closure', fn () => Closure::query()->whereKey($closureId)->delete());
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Services\Waitlist;
 
 use App\Domain\NoticeKind;
 use App\Domain\SeatingPlan;
+use App\Domain\SlotClock;
 use App\Domain\WaitlistStatus;
 use App\Exceptions\BookingException;
 use App\Models\DiningTable;
@@ -19,6 +20,10 @@ use LogicException;
 /**
  * Fila da porta. Ordem das travas: linha da fila, reserva de apoio, mesas, quartos. Toda saída de "called" que não
  * seja sentar solta a reserva de apoio na mesma transação.
+ *
+ * @phpstan-import-type FreeUnit from ReservationService
+ *
+ * @phpstan-type Place array{entry: WaitlistEntry, position: int, units: list<FreeUnit>, suggestion: FreeUnit|null}
  */
 final readonly class WaitlistService
 {
@@ -83,6 +88,42 @@ final readonly class WaitlistService
             ->whereIn('status', [WaitlistStatus::Waiting, WaitlistStatus::Called])
             ->where('id', '<', $entry->id)
             ->count();
+    }
+
+    /**
+     * A fila de agora, na ordem de entrada. Cada um que espera traz as mesas livres pela permanência do tamanho dele e,
+     * como sugestão, a menor que ninguém na frente já levou. Sugerir não segura mesa: quem chama é a recepção.
+     *
+     * @return list<Place>
+     */
+    public function queue(): array
+    {
+        $venue = Venue::query()->first();
+        if (is_null($venue)) {
+            return [];
+        }
+
+        $now = now()->getTimestamp();
+        $nowSlot = SlotClock::slotAt($now);
+        $entries = WaitlistEntry::query()
+            ->where('business_date', $venue->businessDate($now))
+            ->whereIn('status', [WaitlistStatus::Waiting, WaitlistStatus::Called])
+            ->orderBy('id')
+            ->get();
+
+        $unitsBySize = [];
+        $suggestedIds = [];
+        $places = [];
+        foreach ($entries as $index => $entry) {
+            $isWaiting = $entry->status === WaitlistStatus::Waiting;
+            $size = $entry->party_size;
+            $units = $isWaiting ? $unitsBySize[$size] ??= $this->reservationService->freeUnits($nowSlot, $nowSlot + $venue->staySlots($size), $size) : [];
+            $suggestion = array_find($units, fn (array $unit): bool => $unit['min_seats'] <= $size && empty(array_intersect($unit['table_ids'], $suggestedIds)));
+            $suggestedIds = [...$suggestedIds, ...$suggestion['table_ids'] ?? []];
+            $places[] = ['entry' => $entry, 'position' => $index + 1, 'units' => $units, 'suggestion' => $suggestion];
+        }
+
+        return $places;
     }
 
     /**

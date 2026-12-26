@@ -31,4 +31,15 @@ final class AttemptLimiter
             RateLimiter::hit("{$name}:{$limit->key}", $limit->decaySeconds);
         }
     }
+
+    /**
+     * Segredo de cliente que não existe. Só ele conta para o limite: o link certo nunca é barrado.
+     */
+    public function refuseLink(): never
+    {
+        $key = 'wrong-link:'.request()->ip();
+        abort_if(RateLimiter::tooManyAttempts($key, (int) config('seatline.limits.wrong_link_per_hour')), 429);
+        RateLimiter::hit($key, 3600);
+        abort(404);
+    }
 }
