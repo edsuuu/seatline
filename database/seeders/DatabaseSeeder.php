@@ -6,10 +6,9 @@ namespace Database\Seeders;
 
 use App\Models\DiningTable;
 use App\Models\ServicePeriod;
+use App\Models\TableCombination;
 use App\Models\User;
 use App\Models\Venue;
-use App\Services\Booking\BookingData;
-use App\Services\Booking\ReservationService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -35,7 +34,7 @@ final class DatabaseSeeder extends Seeder
         ['12', 'round', 620, 60, 72, 72, 1, 2],
     ];
 
-    public function run(ReservationService $reservationService): void
+    public function run(): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException('A casa de exemplo não roda em produção. Use php artisan seatline:install.');
@@ -47,7 +46,7 @@ final class DatabaseSeeder extends Seeder
             return;
         }
 
-        $venue = Venue::factory()->create([
+        Venue::factory()->create([
             'fixtures' => [
                 ['label' => 'Balcão', 'x' => 620, 'y' => 200, 'width' => 60, 'height' => 110],
                 ['label' => 'Entrada', 'x' => 0, 'y' => 200, 'width' => 24, 'height' => 100],
@@ -66,38 +65,17 @@ final class DatabaseSeeder extends Seeder
             ]);
         }
 
-        $this->bookExamples($venue->refresh(), $reservationService);
+        foreach ([['4+5', 5, 8], ['8+9', 7, 12]] as [$name, $minimum, $maximum]) {
+            $combination = TableCombination::query()->create(['name' => $name, 'min_seats' => $minimum, 'max_seats' => $maximum]);
+            $combination->tables()->attach(DiningTable::query()->whereIn('label', explode('+', $name))->pluck('id'));
+        }
+
+        $this->call(NightSeeder::class);
 
         $configured = (string) config('seatline.demo_password');
         $password = $configured === '' ? Str::password(16, symbols: false) : $configured;
         User::factory()->create(['name' => 'Gerente de exemplo', 'email' => 'gerente@example.test', 'password' => $password, 'role' => 'manager']);
 
         $this->command?->info('Acesso de exemplo: gerente@example.test'.($configured === '' ? "  senha: {$password}" : ''));
-    }
-
-    private function bookExamples(Venue $venue, ReservationService $reservationService): void
-    {
-        $clock = $venue->clock();
-        $today = $clock->businessDate(now()->getTimestamp(), ServicePeriod::forDomain());
-
-        foreach ([$today, $clock->dateAfter($today, 1)] as $date) {
-            foreach ([2, 4, 5, 2, 7, 3] as $index => $partySize) {
-                $starts = $reservationService->starts($venue, $date, $partySize);
-                if (empty($starts)) {
-                    continue;
-                }
-
-                $name = fake()->firstName().' '.fake()->lastName();
-                $reservationService->book(new BookingData(
-                    businessDate: $date,
-                    startSlot: $starts[min($index, count($starts) - 1)]['slot'],
-                    partySize: $partySize,
-                    guestName: $name,
-                    guestEmail: Str::slug($name, '.').'@example.test',
-                    guestPhone: sprintf('(00) 00000-%04d', $index),
-                    source: 'staff',
-                ));
-            }
-        }
     }
 }
