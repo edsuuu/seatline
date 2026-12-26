@@ -4,7 +4,7 @@ As decisões de arquitetura, com alternativa e motivo, estão em `docs/arquitetu
 
 ## Planejamento (23/12/2026)
 
-- **Regras da `style-edsu` que pedem pergunta antes.** Migrações: o pedido do dono autoriza as deste projeto novo. Commits: locais, na `main`, sem push, como manda o programa. Testes unitários: fazem parte da prova pedida. Regra de negócio: as de `docs/objetivo.md` valem como decididas; fora delas, registrar no arquivo da tarefa.
+- **Regras da `style-edsu` que pedem pergunta antes.** Migrações: o pedido do dono autoriza as deste projeto novo. Commits: locais, na `main`, sem push. Testes unitários: fazem parte da prova pedida. Regra de negócio: as de `docs/objetivo.md` valem como decididas; fora delas, registrar no arquivo da tarefa.
 - **Uma casa por instalação.** Várias unidades ficam fora da v1.
 - **Casa de exemplo.** Nome inventado, a escolher pela T1, que confere que não coincide com restaurante ou marca conhecida. Clientes gerados, e-mails em `@example.test`, telefones impossíveis.
 - **Permanência padrão**: 90 min (1 a 2 pessoas), 105 (3 a 4), 120 (5 a 6), 150 (7 ou mais). Configurável.
@@ -16,7 +16,7 @@ As decisões de arquitetura, com alternativa e motivo, estão em `docs/arquitetu
 - **Retenção**: 90 dias, depois anonimiza e mantém as durações. A contagem de faltas de um contato cobre só esse prazo.
 - **Junção**: de 2 a 4 mesas, cadastrada pelo gerente, com capacidade própria.
 - **O sistema sugere o próximo da fila e não chama sozinho.** Quem chama é a recepção.
-- **Fonte de título: Bodoni Moda**, como está na ficha do projeto em `../programa/DESIGN.md`.
+- **Fonte de título: Bodoni Moda**, como está na ficha de desenho (`docs/arquitetura.md`, seção "Desenho").
 - **Modelos**: opus onde o erro custa caro (trava, estimativa, telas com o padrão de design do dono, QA); sonnet nos testes de ponta a ponta.
 
 ## Revisão do plano (24/12/2026)
@@ -28,7 +28,7 @@ A revisão reprovou o plano com 17 pontos que bloqueiam e 6 menores. Nenhum foi 
 | Ponto da revisão | Onde ficou |
 |---|---|
 | Teste web fora da regra do dono (só 375, 768 e 1440 px; só Chrome) | critérios 46 e 47; `@axe-core/playwright` 4.14.1 na T1; matriz em `playwright.config.ts`; os três navegadores no CI (T8) |
-| Identidade inventada, diferente da ficha | seção "Desenho" da arquitetura aponta para a ficha `seatline`; critério 48; resultados de T2, T5, T6 e T8 reescritos; vista Relatório no critério 41 |
+| Identidade inventada, diferente da ficha | seção "Desenho" da arquitetura traz a ficha; critério 48; resultados de T2, T5, T6 e T8 reescritos; vista Relatório no critério 41 |
 | Um tema só por área | os dois temas em todas as telas, escuro por padrão (critério 47, decisão 22) |
 | Código com nome em português e ferramenta em `.mjs` e shell | `composer race`, `tests/Race`, `phpunit.race.xml`, `e2e/*.spec.ts`, `routes/staff.php`; ferramentas viraram comandos Artisan; prints e vídeo dentro do Playwright; regra nas Regras globais do plano |
 | Suíte de navegador inteira neste Mac, encadeada | um arquivo de teste por vez, `--workers=1`, cada comando pesado separado; "pendente do CI" no critério 20, na T9 e no checklist |
@@ -58,8 +58,8 @@ A revisão reprovou o plano com 17 pontos que bloqueiam e 6 menores. Nenhum foi 
 
 ### Mantido, com motivo
 
-- **Nomes dos documentos do programa em português**: `docs/objetivo.md`, `arquitetura.md`, `plano.md`, `decisoes.md`, `validacao.md`, `revisao.md` e `docs/evidencias/`. O `../programa/OBJETIVO.md` e as etapas do programa leem esses caminhos pelo nome. Todo arquivo que o projeto cria por conta própria tem nome em inglês: `docs/decisions/`, `docs/prototype/`, `docs/first-issues.md`, `docs/owner-steps.md`, `docs/test-checklist.html`, e os arquivos dentro de `docs/evidencias/`.
-- **`PESADO`, `SALAO` e `TELA`** são abreviações deste plano para as filas do programa, não nomes de código.
+- **Nomes dos documentos de trabalho em português**: `docs/objetivo.md`, `arquitetura.md`, `plano.md`, `decisoes.md`, `validacao.md`, `revisao.md` e `docs/evidencias/`. Cada etapa do trabalho lê esses caminhos pelo nome. Todo arquivo que o projeto cria por conta própria tem nome em inglês: `docs/decisions/`, `docs/prototype/`, `docs/first-issues.md`, `docs/owner-steps.md`, `docs/test-checklist.html`, e os arquivos dentro de `docs/evidencias/`.
+- **`PESADO`, `SALAO` e `TELA`** são abreviações do plano para as filas da máquina de trabalho, não nomes de código.
 - **JavaScript no navegador** (`resources/js`, `site/`) e o `vite.config.js` fazem parte de uma aplicação Laravel com Livewire; a regra de uma linguagem vale para ferramenta.
 
 ## Conferido e não conferido
@@ -77,9 +77,9 @@ A revisão reprovou o plano com 17 pontos que bloqueiam e 6 menores. Nenhum foi 
 O repositório só tem `docs/`: nenhuma tarefa do plano começou. As nove tarefas viram cinco etapas em sequência, sem trabalho paralelo: E1 = T1 mais o CI da branch; E2 = T3 e T4; E3 = T2 e T5; E4 = T6 e T7; E5 = T8 e T9. O conteúdo de cada tarefa continua o de `docs/plano.md`. O que muda, porque as regras do dono mudaram depois do plano:
 
 - **Nenhum navegador neste Mac.** Opções: Chrome local um arquivo por vez (plano) ou tudo no GitHub Actions. Fica o Actions, por ordem do dono (o Mac travou duas vezes). O projeto `local` do Playwright, `npm run e2e:one` e os prefixos `SALAO` e `TELA` deixam de existir. `npm run e2e` e `npm run shots` só rodam no workflow; aqui ninguém roda `playwright install`.
-- **CI nasce na E1, não na T8.** O repositório já existe, privado, e a branch `work/build` pode ser enviada. O workflow `ci.yml` roda no push dessa branch: estilo, análise, testes e corrida em SQLite, PostgreSQL e MySQL; Playwright em Chromium, Firefox e WebKit; prints como artefato. Com isso MySQL, os dois navegadores que faltavam e o `csp_safe` com arrastar deixam de ser "pendente do CI" e são provados etapa a etapa. Minutos são limitados: um envio por etapa, dois no máximo.
+- **CI nasce na E1, não na T8.** O repositório já existe e a branch `work/build` pode ser enviada. O workflow `ci.yml` roda no push dessa branch: estilo, análise, testes e corrida em SQLite, PostgreSQL e MySQL; Playwright em Chromium, Firefox e WebKit; prints como artefato. Com isso MySQL, os dois navegadores que faltavam e o `csp_safe` com arrastar deixam de ser "pendente do CI" e são provados etapa a etapa. Minutos são limitados: um envio por etapa, dois no máximo.
 - **PostgreSQL local.** Opções: `seatline:with-postgres` com os binários do `embedded-postgres` ou só o CI. Fica o CI como prova (`check:pg` e `race:pg` rodam no job `test-postgres`). O comando local continua no plano como apoio de depuração da E2: uma tentativa; se os binários não subirem pelo PHP, não se insiste e fica registrado.
-- **Fila do Mac.** Todo comando pesado usa `python3 ../programa/bin/vez pesado 1 <comando>`, um por vez, no lugar de `vez pesado 3`.
+- **Fila do Mac.** Os comandos pesados rodam um por vez, no lugar de até três.
 - **Vídeo.** Opções: quadros pelo CDP montados com `ffmpeg` (plano) ou a gravação do próprio Playwright (`recordVideo`, WebM). Fica a do Playwright: roda no Actions sem instalar nada e é menos código.
 - **Prints.** Saem do job de mídia do workflow, são baixados para uma pasta de `mktemp`, olhados um a um, e só os escolhidos entram em `docs/evidencias/design/` e em `site/media/`.
 - **Commits e branch.** Na `work/build`, com push só dela, sem PR e sem deploy. `pages.yml` é escrito com gatilho só na `main` e não é executado.
@@ -88,7 +88,7 @@ Divergências que ficam para quem executa conferir, sem mudar regra por conta pr
 
 ## Etapa final (26/12/2026)
 
-As decisões da página, do repositório e da revisão estão em `docs/decisions/T8.md`; o laudo, em `docs/revisao.md`. Ao contrário do que esta página supunha, o repositório está público desde 25/12/2026: a escolha de manter assim ou fechar é do dono.
+As decisões da página, do repositório e da revisão estão em `docs/decisions/T8.md`; o laudo, em `docs/revisao.md`. O repositório é público, por decisão do dono.
 
 ## Correções da revisão de fora (26/12/2026)
 
@@ -97,6 +97,15 @@ As decisões da página, do repositório e da revisão estão em `docs/decisions
 - **Chamada vale até a tolerância acabar.** A fila do painel, a contagem da porta e a posição usam a mesma regra (`WaitlistEntry::inLine`), sem filtro de dia para quem foi chamado. O aviso de quem não veio também deixou de olhar o dia: valem os últimos 10 minutos. A estimativa também conta a mesa dessa chamada.
 - **Atraso longo em horas.** Mesa esquecida aberta mostra "+18h31", não "+1111 min".
 - **Botões de andar pela planta.** Opções: na linha "Na porta" ou numa faixa embaixo da planta. Na linha não cabem em 320 px ao lado da contagem. Ficou a faixa, que some com a gaveta ou a ficha aberta. A página do projeto tinha o mesmo defeito e recebeu a mesma faixa.
-- **CI na `main` e em PR.** Repositório público não gasta minutos. Se o dono fechar o repositório, `docs/owner-steps.md` diz o que tirar.
-- **Visibilidade do repositório.** Nada mudou: é decisão do dono.
+- **CI na `main` e em PR.** Repositório público não gasta minutos.
+- **Visibilidade do repositório.** Público, autorizado pelo dono em 26/12/2026.
 - **Nenhuma migration nova.**
+
+## Ajustes antes da publicação (26/12/2026)
+
+- **Trocar a senha encerra as sessões.** `authenticateSessions()` entra no grupo `web`, que também atende as chamadas do Livewire: a tela aberta volta para a entrada na consulta seguinte, em até 5 s no salão.
+- **Falta automática com a mesa ocupada.** Opções: só esperar o outro grupo sair, ou contar a tolerância a partir da saída dele. Ficou a segunda. Na primeira, quem espera em pé viraria falta na passada seguinte, menos de um minuto depois de a mesa vagar. Conta a mesa que a reserva tem agora, não a de antes de uma mudança. Teto: se ninguém libera a mesa, a reserva fica atrasada até a recepção resolver.
+- **Mover e mudar pessoas na lista de Reservas.** O botão "Alterar" abre os mesmos dois formulários da ficha da mesa logo abaixo da linha. Aparece em quem ainda vai chegar e cuja permanência não acabou, em qualquer dia. A resposta aparece junto dos formulários, porque o alto da página pode estar longe.
+- **Aviso do salão no celular.** Abaixo de 768 px vira uma linha: o texto, se é um só, ou a contagem. Aberto, passa por cima da planta. A altura mínima da planta subiu de 8 para 15,5 rem, com teto de 39% da tela, e a gaveta e a ficha rolam no que sobra. O relógio cedeu 16 px, do vão vazio acima das marcas. De 768 px para cima os avisos continuam inteiros.
+- **Documentos sem caminho de fora.** Os textos que apontavam para arquivos fora do repositório foram trocados pelo conteúdo. A ficha de desenho está em `docs/arquitetura.md`.
+- **Nenhuma migration nem dependência nova.**
