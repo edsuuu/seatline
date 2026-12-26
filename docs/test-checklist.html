@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>seatline: roteiro de teste</title>
+<style>
+  :root { color-scheme: light dark; --ground: light-dark(#f3f1ea, #14251d); --ink: light-dark(#14251d, #f3f1ea); --soft: light-dark(#4a5a50, #b9c4bb); --line: light-dark(#cfcdc2, #35493e); --accent: light-dark(#1f5a41, #d8ab58); }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 72rem; padding: 0 1.25rem 4rem; background: var(--ground); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+  header { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; padding: 1rem 0; background: var(--ground); border-bottom: 2px solid var(--accent); }
+  h1, h2, legend { font-family: Didot, "Bodoni MT", Georgia, serif; }
+  h1 { flex: 1 1 14rem; margin: 0; font-size: 1.75rem; }
+  h2 { margin: 2.5rem 0 1rem; font-size: 1.75rem; }
+  section { display: grid; gap: 1.25rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); }
+  h2 { grid-column: 1 / -1; }
+  fieldset { min-width: 0; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--line); }
+  legend { padding: 0 .75rem 0 0; font-size: 1.25rem; font-weight: 600; }
+  label { display: grid; grid-template-columns: 1.5rem 3.5rem minmax(0, 1fr); gap: .5rem; align-items: start; min-height: 2.75rem; padding: .5rem 0; cursor: pointer; }
+  input { width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--accent); }
+  span { overflow-wrap: anywhere; }
+  label:has(:checked) span { color: var(--soft); text-decoration: line-through; }
+  button { min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--soft); background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+  button[aria-pressed=true] { background: var(--ink); color: var(--ground); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .pending label:has(:checked), .pending fieldset:not(:has(input:not(:checked))) { display: none; }
+  @media print { header { position: static; } button { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Roteiro de teste</h1>
+  <output id="done" aria-live="polite"></output>
+  <button type="button" id="pending" aria-pressed="false">Só o que falta</button>
+</header>
+<p>Três casos por critério de <code>docs/objetivo.md</code>. As marcas ficam guardadas neste navegador. O que já foi provado por comando ou pelo CI está em <code>docs/validacao.md</code>.</p>
+<main>
+  <section>
+    <h2>Instalar</h2>
+    <fieldset>
+      <legend>1. Instalar o exemplo</legend>
+      <label><input type="checkbox" id="c1-feliz"><b>feliz</b><span><code>composer setup</code> e <code>composer dev</code> numa cópia limpa abrem <code>/reservar</code> e <code>/painel</code> na porta 4370</span></label>
+      <label><input type="checkbox" id="c1-falha"><b>falha</b><span>Com a porta 4370 ocupada, o servidor avisa em vez de abrir outra casa</span></label>
+      <label><input type="checkbox" id="c1-borda"><b>borda</b><span>Rodar <code>composer setup</code> de novo não apaga a casa nem duplica dados</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>2. Exemplo fictício</legend>
+      <label><input type="checkbox" id="c2-feliz"><b>feliz</b><span>Clientes com e-mail <code>@example.test</code> e telefone com DDD 00</span></label>
+      <label><input type="checkbox" id="c2-falha"><b>falha</b><span>Em <code>APP_ENV=production</code> o semeador se recusa a rodar</span></label>
+      <label><input type="checkbox" id="c2-borda"><b>borda</b><span>Semear com a casa já criada não muda nada</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>3. Instalar em produção</legend>
+      <label><input type="checkbox" id="c3-feliz"><b>feliz</b><span><code>seatline:install</code> cria a casa e o primeiro gerente, que entra em <code>/painel</code></span></label>
+      <label><input type="checkbox" id="c3-falha"><b>falha</b><span>Senha curta, senhas diferentes e fuso errado são recusados</span></label>
+      <label><input type="checkbox" id="c3-borda"><b>borda</b><span>Sem turno, <code>/reservar</code> diz por escrito que a casa ainda não abriu</span></label>
+    </fieldset>
+  </section>
+  <section>
+    <h2>Reservar</h2>
+    <fieldset>
+      <legend>4. Horários livres</legend>
+      <label><input type="checkbox" id="c4-feliz"><b>feliz</b><span>Dia e número de pessoas mostram os horários livres por turno</span></label>
+      <label><input type="checkbox" id="c4-falha"><b>falha</b><span>Dia bloqueado ou lotado diz isso por escrito, sem lista vazia</span></label>
+      <label><input type="checkbox" id="c4-borda"><b>borda</b><span>Horário a menos da antecedência mínima não aparece</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>5. Confirmar</legend>
+      <label><input type="checkbox" id="c5-feliz"><b>feliz</b><span>Nome e e-mail levam à página da reserva, e o aviso aparece no Relatório</span></label>
+      <label><input type="checkbox" id="c5-falha"><b>falha</b><span>Sem nome ou sem contato, o campo diz o que falta</span></label>
+      <label><input type="checkbox" id="c5-borda"><b>borda</b><span>Só com telefone, o aviso fica como "Só link"</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>6. Cancelar pelo link</legend>
+      <label><input type="checkbox" id="c6-feliz"><b>feliz</b><span>O cancelamento dentro do prazo devolve o horário em <code>/reservar</code></span></label>
+      <label><input type="checkbox" id="c6-falha"><b>falha</b><span>Depois do prazo, a página mostra o telefone no lugar do botão</span></label>
+      <label><input type="checkbox" id="c6-borda"><b>borda</b><span>Abrir o link de uma reserva já cancelada mostra o estado, sem botão</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>7. Grupo acima do máximo</legend>
+      <label><input type="checkbox" id="c7-feliz"><b>feliz</b><span>A página diz para falar com a casa</span></label>
+      <label><input type="checkbox" id="c7-falha"><b>falha</b><span>Mandar 9 pessoas direto ao servidor é recusado</span></label>
+      <label><input type="checkbox" id="c7-borda"><b>borda</b><span>O máximo exato ainda reserva</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>8. Envio direto ao servidor</legend>
+      <label><input type="checkbox" id="c8-feliz"><b>feliz</b><span>Um envio válido grava</span></label>
+      <label><input type="checkbox" id="c8-falha"><b>falha</b><span>Fora do turno, no passado ou em dia bloqueado: nada é gravado</span></label>
+      <label><input type="checkbox" id="c8-borda"><b>borda</b><span>Número de pessoas zero, negativo ou texto é recusado</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>9. Envio repetido</legend>
+      <label><input type="checkbox" id="c9-feliz"><b>feliz</b><span>Toque duplo em confirmar cria uma reserva só</span></label>
+      <label><input type="checkbox" id="c9-falha"><b>falha</b><span>Reenviar depois de cancelada leva à mesma página, sem criar outra</span></label>
+      <label><input type="checkbox" id="c9-borda"><b>borda</b><span>Dois envios no mesmo instante chegam à mesma página</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>10. Limites</legend>
+      <label><input type="checkbox" id="c10-feliz"><b>feliz</b><span>A primeira reserva do contato passa</span></label>
+      <label><input type="checkbox" id="c10-falha"><b>falha</b><span>Acima do limite, a tela diz o motivo</span></label>
+      <label><input type="checkbox" id="c10-borda"><b>borda</b><span>Telefone com e sem parênteses conta como o mesmo contato</span></label>
+    </fieldset>
+  </section>
+  <section>
+    <h2>Nunca a mesma mesa duas vezes</h2>
+    <fieldset>
+      <legend>11. Chave única</legend>
+      <label><input type="checkbox" id="c11-feliz"><b>feliz</b><span><code>composer race</code>: 40 pedidos da mesma mesa, 1 reserva</span></label>
+      <label><input type="checkbox" id="c11-falha"><b>falha</b><span>Horários que se sobrepõem são recusados</span></label>
+      <label><input type="checkbox" id="c11-borda"><b>borda</b><span>Processo morto no meio da escrita não deixa quarto preso</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>12. Contraprova</legend>
+      <label><input type="checkbox" id="c12-feliz"><b>feliz</b><span>O teste sem a chave deixa passar mais de uma</span></label>
+      <label><input type="checkbox" id="c12-falha"><b>falha</b><span>Se a contraprova parar de falhar, a suíte falha</span></label>
+      <label><input type="checkbox" id="c12-borda"><b>borda</b><span>Vale também com a trava da casa desligada</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>13. Virada do dia</legend>
+      <label><input type="checkbox" id="c13-feliz"><b>feliz</b><span>Reserva das 23:30 ocupa a mesa até 01:30</span></label>
+      <label><input type="checkbox" id="c13-falha"><b>falha</b><span>A mesma mesa às 00:30 é recusada</span></label>
+      <label><input type="checkbox" id="c13-borda"><b>borda</b><span>O salão às 00:40 mostra o jantar de ontem</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>14. Relógio voltando</legend>
+      <label><input type="checkbox" id="c14-feliz"><b>feliz</b><span>Os dois "01:15" aparecem com a diferença escrita</span></label>
+      <label><input type="checkbox" id="c14-falha"><b>falha</b><span>Reservas que se sobrepõem no tempo real são recusadas</span></label>
+      <label><input type="checkbox" id="c14-borda"><b>borda</b><span>A data do e-mail é a do calendário</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>15. Relógio adiantando</legend>
+      <label><input type="checkbox" id="c15-feliz"><b>feliz</b><span>A reserva dura os minutos reais</span></label>
+      <label><input type="checkbox" id="c15-falha"><b>falha</b><span>A hora que não existe não é oferecida</span></label>
+      <label><input type="checkbox" id="c15-borda"><b>borda</b><span>Vale para Nova York e para Lisboa</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>16. Fuso do processo</legend>
+      <label><input type="checkbox" id="c16-feliz"><b>feliz</b><span>A suíte passa em UTC</span></label>
+      <label><input type="checkbox" id="c16-falha"><b>falha</b><span>Passa em <code>America/Sao_Paulo</code></span></label>
+      <label><input type="checkbox" id="c16-borda"><b>borda</b><span>Passa em <code>Pacific/Auckland</code></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>17. Duas recepções</legend>
+      <label><input type="checkbox" id="c17-feliz"><b>feliz</b><span>Uma consegue a mesa</span></label>
+      <label><input type="checkbox" id="c17-falha"><b>falha</b><span>A outra lê "a mesa acabou de ser ocupada"</span></label>
+      <label><input type="checkbox" id="c17-borda"><b>borda</b><span>Vale para chamar, sentar sem reserva e mover</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>18. Nunca dois sentados</legend>
+      <label><input type="checkbox" id="c18-feliz"><b>feliz</b><span>Sentar numa mesa livre funciona</span></label>
+      <label><input type="checkbox" id="c18-falha"><b>falha</b><span>Mesa com grupo é recusada: "libere ou mova"</span></label>
+      <label><input type="checkbox" id="c18-borda"><b>borda</b><span>Vale com o tempo do grupo vencido e com o relógio do sistema parado</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>19. Nenhum quarto solto</legend>
+      <label><input type="checkbox" id="c19-feliz"><b>feliz</b><span>Mover e aumentar o grupo liberam os quartos antigos</span></label>
+      <label><input type="checkbox" id="c19-falha"><b>falha</b><span>Mover contra cancelar termina num estado só</span></label>
+      <label><input type="checkbox" id="c19-borda"><b>borda</b><span>Trocar por uma junção que inclui a mesa atual funciona</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>20. Três bancos</legend>
+      <label><input type="checkbox" id="c20-feliz"><b>feliz</b><span><code>composer check</code> e <code>composer race</code> em SQLite</span></label>
+      <label><input type="checkbox" id="c20-falha"><b>falha</b><span>O mesmo em PostgreSQL</span></label>
+      <label><input type="checkbox" id="c20-borda"><b>borda</b><span>O mesmo em MySQL, no CI</span></label>
+    </fieldset>
+  </section>
+  <section>
+    <h2>Planta e junção</h2>
+    <fieldset>
+      <legend>21. Editor da planta</legend>
+      <label><input type="checkbox" id="c21-feliz"><b>feliz</b><span>Criar mesa e arrastar; o salão mostra igual</span></label>
+      <label><input type="checkbox" id="c21-falha"><b>falha</b><span>Nome repetido e lugares fora de ordem são recusados</span></label>
+      <label><input type="checkbox" id="c21-borda"><b>borda</b><span>Mover pelo teclado e com o dedo</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>22. Junção</legend>
+      <label><input type="checkbox" id="c22-feliz"><b>feliz</b><span>Juntar duas mesas dá capacidade própria</span></label>
+      <label><input type="checkbox" id="c22-falha"><b>falha</b><span>Grupo de 7 sem junção livre não recebe horário</span></label>
+      <label><input type="checkbox" id="c22-borda"><b>borda</b><span>Mesa única vence a junção quando as duas servem</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>23. Tirar de uso</legend>
+      <label><input type="checkbox" id="c23-feliz"><b>feliz</b><span>Mesa sem reserva sai na hora</span></label>
+      <label><input type="checkbox" id="c23-falha"><b>falha</b><span>Com reserva futura, a lista aparece antes</span></label>
+      <label><input type="checkbox" id="c23-borda"><b>borda</b><span>As reservas da lista continuam marcadas</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>24. Estados da planta</legend>
+      <label><input type="checkbox" id="c24-feliz"><b>feliz</b><span>Livre, reservada, ocupada e chamada têm texto e ícone</span></label>
+      <label><input type="checkbox" id="c24-falha"><b>falha</b><span>Atrasada e virando mudam sozinhas com a hora</span></label>
+      <label><input type="checkbox" id="c24-borda"><b>borda</b><span>O relógio da noite mostra 01:00 do mesmo jantar</span></label>
+    </fieldset>
+  </section>
+  <section>
+    <h2>Fila</h2>
+    <fieldset>
+      <legend>25. Entrar na fila</legend>
+      <label><input type="checkbox" id="c25-feliz"><b>feliz</b><span>O QR da porta leva a <code>/fila</code>; nome e pessoas bastam</span></label>
+      <label><input type="checkbox" id="c25-falha"><b>falha</b><span>Sem nome, o campo diz para que ele serve</span></label>
+      <label><input type="checkbox" id="c25-borda"><b>borda</b><span>A recepção inclui quem está sem celular e mostra o QR do link</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>26. Página do cliente</legend>
+      <label><input type="checkbox" id="c26-feliz"><b>feliz</b><span>A posição e a faixa mudam sozinhas em até 15 s</span></label>
+      <label><input type="checkbox" id="c26-falha"><b>falha</b><span>Sem JavaScript, "Atualizar" recarrega o estado</span></label>
+      <label><input type="checkbox" id="c26-borda"><b>borda</b><span>Em 320 px nada passa da borda, com nome comprido</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>27. Faixa de espera</legend>
+      <label><input type="checkbox" id="c27-feliz"><b>feliz</b><span>A espera é "X a Y min", de 5 em 5</span></label>
+      <label><input type="checkbox" id="c27-falha"><b>falha</b><span>Sem mesa para estimar, a página diz isso em palavras</span></label>
+      <label><input type="checkbox" id="c27-borda"><b>borda</b><span>Com menos de 30 medidas aparece "estimativa inicial"</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>28. Prova da estimativa</legend>
+      <label><input type="checkbox" id="c28-feliz"><b>feliz</b><span><code>seatline:wait-benchmark</code> passa nos limites</span></label>
+      <label><input type="checkbox" id="c28-falha"><b>falha</b><span>Noite 15% mais lenta ainda passa</span></label>
+      <label><input type="checkbox" id="c28-borda"><b>borda</b><span>Noite 15% mais rápida ainda passa</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>29. Acerto guardado</legend>
+      <label><input type="checkbox" id="c29-feliz"><b>feliz</b><span>O Relatório diz "N de M" esperas dentro da faixa</span></label>
+      <label><input type="checkbox" id="c29-falha"><b>falha</b><span>Sem caso, diz que não há o que medir</span></label>
+      <label><input type="checkbox" id="c29-borda"><b>borda</b><span>Com poucos casos, não mostra porcentagem</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>30. Posição</legend>
+      <label><input type="checkbox" id="c30-feliz"><b>feliz</b><span>Ela diminui quando alguém da frente sai</span></label>
+      <label><input type="checkbox" id="c30-falha"><b>falha</b><span>Desfazer uma chamada não muda a posição de ninguém</span></label>
+      <label><input type="checkbox" id="c30-borda"><b>borda</b><span>Dois grupos no mesmo segundo têm posições diferentes</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>31. Chamar</legend>
+      <label><input type="checkbox" id="c31-feliz"><b>feliz</b><span>A página do cliente vira "Sua mesa está pronta" com os minutos</span></label>
+      <label><input type="checkbox" id="c31-falha"><b>falha</b><span>Mesa ocupada ou reservada logo depois não entra na lista</span></label>
+      <label><input type="checkbox" id="c31-borda"><b>borda</b><span>A mesa aparece como chamada na planta, com a contagem</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>32. Saída da chamada</legend>
+      <label><input type="checkbox" id="c32-feliz"><b>feliz</b><span>Sentar põe o grupo na mesa</span></label>
+      <label><input type="checkbox" id="c32-falha"><b>falha</b><span>Vencida a tolerância, a porta avisa e sugere o próximo, sem chamar</span></label>
+      <label><input type="checkbox" id="c32-borda"><b>borda</b><span>Desfazer, tirar e sair pelo link devolvem a mesa na hora</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>33. Sair da fila</legend>
+      <label><input type="checkbox" id="c33-feliz"><b>feliz</b><span>"Sair da fila" pede confirmação e sai</span></label>
+      <label><input type="checkbox" id="c33-falha"><b>falha</b><span>Sair duas vezes não quebra a página</span></label>
+      <label><input type="checkbox" id="c33-borda"><b>borda</b><span>A posição de quem vem depois diminui</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>34. Mesmo endereço</legend>
+      <label><input type="checkbox" id="c34-feliz"><b>feliz</b><span>40 grupos em uma hora entram e acompanham</span></label>
+      <label><input type="checkbox" id="c34-falha"><b>falha</b><span>O mesmo celular entrando sem parar é barrado</span></label>
+      <label><input type="checkbox" id="c34-borda"><b>borda</b><span>A recepção inclui grupo mesmo com o limite batido</span></label>
+    </fieldset>
+  </section>
+  <section>
+    <h2>Turno</h2>
+    <fieldset>
+      <legend>35. Três vistas</legend>
+      <label><input type="checkbox" id="c35-feliz"><b>feliz</b><span>Salão, Reservas e Relatório, com todas as ações</span></label>
+      <label><input type="checkbox" id="c35-falha"><b>falha</b><span>Ação sobre algo que mudou explica e não quebra</span></label>
+      <label><input type="checkbox" id="c35-borda"><b>borda</b><span>A escolha de uma mesa mostra só as reservas dela</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>36. Reserva sem chegada</legend>
+      <label><input type="checkbox" id="c36-feliz"><b>feliz</b><span>Vencida a tolerância, vira falta e a mesa volta</span></label>
+      <label><input type="checkbox" id="c36-falha"><b>falha</b><span>Com a falta automática desligada, espera a recepção</span></label>
+      <label><input type="checkbox" id="c36-borda"><b>borda</b><span>A próxima reserva do contato mostra quantas faltas ele tem</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>37. Grupo que fica</legend>
+      <label><input type="checkbox" id="c37-feliz"><b>feliz</b><span>A mesa continua tomada enquanto ninguém a reservou</span></label>
+      <label><input type="checkbox" id="c37-falha"><b>falha</b><span>Antes da próxima reserva, o salão avisa</span></label>
+      <label><input type="checkbox" id="c37-borda"><b>borda</b><span>Mover a reserva pelo aviso resolve o conflito</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>38. Bloqueio</legend>
+      <label><input type="checkbox" id="c38-feliz"><b>feliz</b><span>O período some de <code>/reservar</code>, e as reservas dele aparecem em lista</span></label>
+      <label><input type="checkbox" id="c38-falha"><b>falha</b><span>Fim antes do começo é recusado</span></label>
+      <label><input type="checkbox" id="c38-borda"><b>borda</b><span>Retirar o bloqueio devolve os horários</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>39. Avisos</legend>
+      <label><input type="checkbox" id="c39-feliz"><b>feliz</b><span>Lista com destinatário, texto e estado</span></label>
+      <label><input type="checkbox" id="c39-falha"><b>falha</b><span>Servidor de e-mail fora do ar: a reserva fica, o aviso tenta 5 vezes</span></label>
+      <label><input type="checkbox" id="c39-borda"><b>borda</b><span>Reenviar aviso que não vale mais explica o motivo</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>40. Relógio do sistema parado</legend>
+      <label><input type="checkbox" id="c40-feliz"><b>feliz</b><span>Com o agendador rodando não há aviso</span></label>
+      <label><input type="checkbox" id="c40-falha"><b>falha</b><span>Parado por mais de 3 min, o painel diz desde quando</span></label>
+      <label><input type="checkbox" id="c40-borda"><b>borda</b><span>O aviso some quando ele volta</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>41. Relatório</legend>
+      <label><input type="checkbox" id="c41-feliz"><b>feliz</b><span>Noite e 30 dias, com acerto, faltas e avisos</span></label>
+      <label><input type="checkbox" id="c41-falha"><b>falha</b><span>Sem dado, diz por escrito</span></label>
+      <label><input type="checkbox" id="c41-borda"><b>borda</b><span>O texto do aviso aparece escapado</span></label>
+    </fieldset>
+  </section>
+  <section>
+    <h2>Acesso e dados</h2>
+    <fieldset>
+      <legend>42. Papéis</legend>
+      <label><input type="checkbox" id="c42-feliz"><b>feliz</b><span>O gerente abre planta, bloqueios e ajustes</span></label>
+      <label><input type="checkbox" id="c42-falha"><b>falha</b><span>A recepção recebe 403 nos três</span></label>
+      <label><input type="checkbox" id="c42-borda"><b>borda</b><span>Quem perde o papel com a tela aberta também recebe 403</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>43. Link secreto</legend>
+      <label><input type="checkbox" id="c43-feliz"><b>feliz</b><span>O link certo abre sempre</span></label>
+      <label><input type="checkbox" id="c43-falha"><b>falha</b><span>Link errado responde o mesmo 404 de página inexistente</span></label>
+      <label><input type="checkbox" id="c43-borda"><b>borda</b><span>Muitos errados são barrados sem barrar o certo</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>44. Dados pessoais</legend>
+      <label><input type="checkbox" id="c44-feliz"><b>feliz</b><span><code>seatline:prune</code> apaga nome e contato antigos</span></label>
+      <label><input type="checkbox" id="c44-falha"><b>falha</b><span>O log não traz nome, e-mail nem telefone</span></label>
+      <label><input type="checkbox" id="c44-borda"><b>borda</b><span>As durações continuam alimentando a estimativa</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>45. Sem script inline</legend>
+      <label><input type="checkbox" id="c45-feliz"><b>feliz</b><span>Nenhuma violação de CSP no console</span></label>
+      <label><input type="checkbox" id="c45-falha"><b>falha</b><span>Um estilo inline posto à mão faz o teste falhar</span></label>
+      <label><input type="checkbox" id="c45-borda"><b>borda</b><span>Vale para páginas de erro</span></label>
+    </fieldset>
+  </section>
+  <section>
+    <h2>Telas</h2>
+    <fieldset>
+      <legend>46. Matriz</legend>
+      <label><input type="checkbox" id="c46-feliz"><b>feliz</b><span>Três navegadores, seis larguras, dois temas, com e sem movimento</span></label>
+      <label><input type="checkbox" id="c46-falha"><b>falha</b><span>Rota fora de <code>e2e/support/screens.ts</code> reprova</span></label>
+      <label><input type="checkbox" id="c46-borda"><b>borda</b><span>60 mesas em 320 px: só a planta rola</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>47. Estados e teclado</legend>
+      <label><input type="checkbox" id="c47-feliz"><b>feliz</b><span>Planta, relógio e editor funcionam só com teclado</span></label>
+      <label><input type="checkbox" id="c47-falha"><b>falha</b><span>Erro de formulário aparece junto do campo e é anunciado</span></label>
+      <label><input type="checkbox" id="c47-borda"><b>borda</b><span>Nome de 76 letras não corta nem empurra</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>48. Ficha de desenho</legend>
+      <label><input type="checkbox" id="c48-feliz"><b>feliz</b><span>As telas batem com a ficha, lado a lado</span></label>
+      <label><input type="checkbox" id="c48-falha"><b>falha</b><span>Cor sozinha nunca diz o estado</span></label>
+      <label><input type="checkbox" id="c48-borda"><b>borda</b><span>Tema claro e escuro têm o mesmo cuidado</span></label>
+    </fieldset>
+  </section>
+</main>
+<script>
+  const boxes = [...document.querySelectorAll('input')];
+  const count = () => { document.getElementById('done').textContent = `${boxes.filter((box) => box.checked).length} de ${boxes.length} conferidos`; };
+  for (const box of boxes) {
+    box.checked = localStorage.getItem(`seatline-${box.id}`) === '1';
+    box.addEventListener('change', () => { localStorage.setItem(`seatline-${box.id}`, box.checked ? '1' : '0'); count(); });
+  }
+  document.getElementById('pending').addEventListener('click', ({ currentTarget }) => {
+    currentTarget.setAttribute('aria-pressed', document.body.classList.toggle('pending'));
+  });
+  count();
+</script>
+</body>
+</html>
