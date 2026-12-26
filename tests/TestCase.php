@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Models\DiningTable;
+use App\Models\Reservation;
 use App\Models\ServicePeriod;
+use App\Models\TableCombination;
 use App\Models\Venue;
+use App\Services\Booking\BookingData;
+use App\Services\Booking\ReservationService;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
@@ -54,6 +59,54 @@ abstract class TestCase extends BaseTestCase
         }
 
         return $tableIds;
+    }
+
+    /**
+     * @param  list<int>  $tableIds
+     */
+    public function combine(array $tableIds, int $minSeats, int $maxSeats): void
+    {
+        TableCombination::query()->create(['name' => implode('+', $tableIds), 'min_seats' => $minSeats, 'max_seats' => $maxSeats])
+            ->tables()->attach($tableIds);
+    }
+
+    /**
+     * Reserva da recepção na sexta dos testes, com a mesa escolhida quando informada.
+     *
+     * @param  list<int>|null  $tableIds
+     */
+    public function reserve(string $time, int $partySize = 2, ?array $tableIds = null, string $source = 'staff', ?string $email = null, ?string $phone = null): Reservation
+    {
+        return app(ReservationService::class)->book(new BookingData(
+            businessDate: self::FRIDAY,
+            startSlot: $this->slot(self::FRIDAY.' '.$time),
+            partySize: $partySize,
+            guestName: 'Lia Ferro',
+            guestEmail: $email,
+            guestPhone: $phone,
+            source: $source,
+            tableIds: $tableIds,
+        ));
+    }
+
+    public function at(string $time): void
+    {
+        $this->travelTo($this->localTime(self::FRIDAY.' '.$time));
+    }
+
+    /**
+     * Quartos de uma reserva, por mesa.
+     *
+     * @return array<int, list<int>>
+     */
+    public function heldSlots(int $reservationId): array
+    {
+        $held = [];
+        foreach (DB::table('table_slots')->where('reservation_id', $reservationId)->orderBy('table_id')->orderBy('slot')->get() as $row) {
+            $held[(int) $row->table_id][] = (int) $row->slot;
+        }
+
+        return $held;
     }
 
     public function captureLog(): TestHandler
