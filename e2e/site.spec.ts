@@ -111,6 +111,8 @@ test('no celular a fila é uma gaveta e a planta anda por botão', async ({ page
     const area = page.locator('.plan-scroll');
     await page.getByRole('button', { name: 'Andar para a direita' }).click();
     await expect.poll(() => area.evaluate((element) => element.scrollLeft)).toBeGreaterThan(50);
+    const plan = (await area.boundingBox())!;
+    expect((await page.getByRole('group', { name: 'Andar pela planta' }).boundingBox())!.y).toBeGreaterThanOrEqual(plan.y + plan.height - 1);
 });
 
 test('o tema escolhido fica para a próxima visita', async ({ page }) => {

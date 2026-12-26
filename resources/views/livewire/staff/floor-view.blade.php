@@ -79,14 +79,16 @@
                             @endforeach
                         </x-floor.plan>
                     </div>
-                    <div class="absolute right-2 bottom-2 flex gap-1 md:hidden" role="group" aria-label="Andar pela planta">
-                        <button type="button" class="button bg-ground p-0 min-w-11" data-x="-1" data-y="0" x-on:click="pan" aria-label="Andar para a esquerda"><x-icon.arrow-left /></button>
-                        <button type="button" class="button bg-ground p-0 min-w-11" data-x="0" data-y="-1" x-on:click="pan" aria-label="Andar para cima"><x-icon.arrow-up /></button>
-                        <button type="button" class="button bg-ground p-0 min-w-11" data-x="0" data-y="1" x-on:click="pan" aria-label="Andar para baixo"><x-icon.arrow-down /></button>
-                        <button type="button" class="button bg-ground p-0 min-w-11" data-x="1" data-y="0" x-on:click="pan" aria-label="Andar para a direita"><x-icon.arrow-right /></button>
-                    </div>
                 @endif
             </div>
+            @if (! empty($tables) && ! $isDoorOpen && is_null($card))
+                <div class="flex shrink-0 justify-center gap-1 border-t border-line py-1.5 md:hidden" wire:key="pan" role="group" aria-label="Andar pela planta">
+                    <button type="button" class="button p-0 min-w-11" data-x="-1" data-y="0" x-on:click="pan" aria-label="Andar para a esquerda"><x-icon.arrow-left /></button>
+                    <button type="button" class="button p-0 min-w-11" data-x="0" data-y="-1" x-on:click="pan" aria-label="Andar para cima"><x-icon.arrow-up /></button>
+                    <button type="button" class="button p-0 min-w-11" data-x="0" data-y="1" x-on:click="pan" aria-label="Andar para baixo"><x-icon.arrow-down /></button>
+                    <button type="button" class="button p-0 min-w-11" data-x="1" data-y="0" x-on:click="pan" aria-label="Andar para a direita"><x-icon.arrow-right /></button>
+                </div>
+            @endif
         </div>
 
         @if (is_null($card))

@@ -91,6 +91,13 @@ test('com 60 mesas em 320 px só a planta rola', async ({ page }) => {
     await page.getByRole('button', { name: 'Andar para a direita' }).click();
     await expect.poll(() => area.evaluate((element) => element.scrollLeft)).toBeGreaterThan(50);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    // Os botões ficam embaixo da planta, nunca por cima das mesas, e saem quando a gaveta abre.
+    const buttons = page.getByRole('group', { name: 'Andar pela planta' });
+    const plan = (await area.boundingBox())!;
+    expect((await buttons.boundingBox())!.y).toBeGreaterThanOrEqual(plan.y + plan.height - 1);
+    await page.getByRole('button', { name: /^Na porta/ }).click();
+    await expect(buttons).toHaveCount(0);
 });
 
 test('a recepção não abre a edição da planta', async ({ page, problems }) => {
