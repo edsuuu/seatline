@@ -122,6 +122,24 @@ export class Screens {
         { name: 'salao-12-mesas', scenario: 'demo', address: '/painel', isStaff: true },
         { name: 'salao-60-mesas', scenario: 'crowded', address: '/painel', isStaff: true },
         { name: 'salao-mesa-atrasada', scenario: 'crowded', address: '/painel', isStaff: true, prepare: (page) => selected(page, '5') },
+        {
+            name: 'salao-aviso-aberto',
+            scenario: 'crowded',
+            address: '/painel?mesa=5',
+            isStaff: true,
+            prepare: async (page) => {
+                await page.setViewportSize({ width: 375, height: 812 });
+                await page.getByRole('button', { name: 'Mesa 1 passou do previsto' }).click();
+                await page.locator('[aria-controls="alerts"][aria-expanded="true"]').waitFor();
+            },
+        },
+        {
+            name: 'salao-aviso-e-porta',
+            scenario: 'crowded',
+            address: '/painel',
+            isStaff: true,
+            prepare: doorOpened,
+        },
         { name: 'salao-mesa-livre', scenario: 'crowded', address: '/painel', isStaff: true, prepare: (page) => selected(page, '14') },
         { name: 'salao-fila-40', scenario: 'line', address: '/painel', isStaff: true, prepare: doorOpened },
         { name: 'salao-fila-3', scenario: 'demo', address: '/painel', isStaff: true, prepare: doorOpened },

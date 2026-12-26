@@ -100,6 +100,38 @@ test('com 60 mesas em 320 px só a planta rola', async ({ page }) => {
     await expect(buttons).toHaveCount(0);
 });
 
+for (const width of [320, 375] as const) {
+    test(`em ${width} px o aviso cabe numa linha, sobram duas fileiras de mesas e ele abre ao toque`, async ({ page }) => {
+        await page.setViewportSize({ width, height: Matrix.heights[width] });
+        await Staff.enter(page, Scenarios.url('crowded'), '/painel?mesa=5');
+        const line = page.getByRole('button', { name: 'Mesa 1 passou do previsto' });
+        const visibleRows = (): Promise<number> => page.evaluate(() => {
+            const area = document.querySelector('[data-plan-scroll]')!.getBoundingClientRect();
+            const rows = [...document.querySelectorAll('.plan .number')].map((number) => number.getBoundingClientRect()).filter(({ top, bottom }) => top >= area.top && bottom <= area.bottom);
+
+            return new Set(rows.map(({ top }) => Math.round(top / 20))).size;
+        });
+
+        const drawer = page.getByRole('button', { name: /^Na porta/ });
+        for (const open of [() => page.getByRole('heading', { name: 'Mesa 5' }).waitFor(), () => page.getByRole('button', { name: /^Voltar/ }).click().then(() => drawer.click())]) {
+            await open();
+            await expect(line).toHaveAttribute('aria-expanded', 'false');
+            expect((await line.boundingBox())!.height).toBeLessThanOrEqual(46);
+            await expect.poll(visibleRows).toBeGreaterThanOrEqual(2);
+        }
+
+        await line.click();
+        await expect(line).toHaveAttribute('aria-expanded', 'true');
+        const moves = page.getByRole('group', { name: 'Avisos do salão' }).getByRole('button', { name: /^Mover a reserva de/ });
+        await expect(moves).toHaveCount(3);
+        for (const move of await moves.all()) {
+            expect((await move.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+            // trial confere que o toque chega no botão, sem mover: este cenário só é lido.
+            await move.click({ trial: true });
+        }
+    });
+}
+
 test('a recepção não abre a edição da planta', async ({ page, problems }) => {
     await Staff.enter(page, Scenarios.url('crowded'), '/painel', 'recepcao');
     const response = await page.goto(`${Scenarios.url('crowded')}/painel/planta`);

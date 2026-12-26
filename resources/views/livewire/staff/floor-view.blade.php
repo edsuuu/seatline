@@ -7,32 +7,45 @@
     @else
         <div class="stage">
             <h1 class="sr-only">Salão</h1>
-            <div class="grid max-h-1/2 shrink-0 gap-2 overflow-y-auto has-[.notice]:p-3 lg:has-[.notice]:p-4" @if (! is_null($stoppedSince) || ! empty($conflicts)) tabindex="0" role="group" aria-label="Avisos do salão" @endif>
+            {{-- No celular os avisos cabem numa linha, e abertos passam por cima da planta em vez de tomar o lugar dela. --}}
+            <div class="relative z-10 shrink-0 md:static md:grid md:max-h-1/2 md:gap-2 md:overflow-y-auto md:has-[.notice]:p-3 lg:has-[.notice]:p-4">
                 <x-ui.outcome :notice="$notice" :problem="$problem" />
-                @if (! is_null($stoppedSince))
-                    <x-ui.notice wire:key="stopped">
-                        <strong>O relógio do sistema {{ $stoppedSince }}.</strong>
-                        Faltas, chamadas e avisos não andam sozinhos até ele voltar.
-                    </x-ui.notice>
-                @endif
-                @foreach ($conflicts as $conflict)
-                    <x-ui.notice wire:key="conflict-{{ $conflict['reservationId'] }}" data-conflict>
-                        <p>
-                            <strong>Mesa {{ $conflict['tableLabel'] }}:</strong>
-                            {{ $conflict['seatedName'] }} passou do previsto, e {{ $conflict['comingName'] }} chega às {{ $conflict['comingTime'] }} ({{ $conflict['party'] }}).
-                        </p>
-                        @if (empty($conflict['units']))
-                            <p>Nenhuma mesa livre serve para esse grupo.</p>
-                        @else
-                            <div class="mt-2 flex flex-wrap items-center gap-2">
-                                <span>Mover a reserva para</span>
-                                @foreach ($conflict['units'] as $unit)
-                                    <button type="button" class="button" wire:key="conflict-{{ $conflict['reservationId'] }}-{{ $unit['tableIds'] }}" wire:click="move({{ $conflict['reservationId'] }}, '{{ $unit['tableIds'] }}')" aria-label="Mover a reserva de {{ $conflict['comingName'] }} para a mesa {{ $unit['label'] }}">Mesa {{ $unit['label'] }}</button>
-                                @endforeach
-                            </div>
+                @if (! is_null($alertLabel))
+                    <button type="button" class="flex min-h-11 w-full items-center gap-2 border-b border-brass px-4 text-left font-semibold md:hidden" wire:click="toggleAlerts" aria-expanded="{{ $isAlertOpen ? 'true' : 'false' }}" aria-controls="alerts">
+                        <x-icon.triangle-alert class="text-brass" />
+                        <span class="min-w-0 flex-1 wrap-anywhere">{{ $alertLabel }}</span>
+                        <x-icon.chevron-down @class(['rotate-180' => $isAlertOpen]) />
+                    </button>
+                    <div
+                        id="alerts" tabindex="0" role="group" aria-label="Avisos do salão"
+                        @class(['grid gap-2 max-md:absolute max-md:inset-x-0 max-md:top-full max-md:max-h-[50dvh] max-md:overflow-y-auto max-md:border-b max-md:border-brass max-md:bg-ground max-md:p-3', 'max-md:hidden' => ! $isAlertOpen])
+                    >
+                        @if (! is_null($stoppedSince))
+                            <x-ui.notice wire:key="stopped">
+                                <strong>O relógio do sistema {{ $stoppedSince }}.</strong>
+                                Faltas, chamadas e avisos não andam sozinhos até ele voltar.
+                            </x-ui.notice>
                         @endif
-                    </x-ui.notice>
-                @endforeach
+                        @foreach ($conflicts as $conflict)
+                            <x-ui.notice wire:key="conflict-{{ $conflict['reservationId'] }}" data-conflict>
+                                <p>
+                                    <strong>Mesa {{ $conflict['tableLabel'] }}:</strong>
+                                    {{ $conflict['seatedName'] }} passou do previsto, e {{ $conflict['comingName'] }} chega às {{ $conflict['comingTime'] }} ({{ $conflict['party'] }}).
+                                </p>
+                                @if (empty($conflict['units']))
+                                    <p>Nenhuma mesa livre serve para esse grupo.</p>
+                                @else
+                                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                                        <span>Mover a reserva para</span>
+                                        @foreach ($conflict['units'] as $unit)
+                                            <button type="button" class="button" wire:key="conflict-{{ $conflict['reservationId'] }}-{{ $unit['tableIds'] }}" wire:click="move({{ $conflict['reservationId'] }}, '{{ $unit['tableIds'] }}')" aria-label="Mover a reserva de {{ $conflict['comingName'] }} para a mesa {{ $unit['label'] }}">Mesa {{ $unit['label'] }}</button>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </x-ui.notice>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
             <div class="stage-area">

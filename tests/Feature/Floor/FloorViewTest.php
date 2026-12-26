@@ -145,6 +145,28 @@ it('says since when the scheduler is stopped, only after three minutes', functio
     liveFloor()->assertSee('O relógio do sistema parou às 19:00');
 });
 
+it('sums up the warnings in one line that opens on demand and closes after the move', function (): void {
+    [$first, $second] = $this->openVenue(2);
+    Venue::query()->update(['last_tick_at' => $this->localTime('2026-11-13 19:50')->getTimestamp()]);
+    $seated = $this->reserve('18:00', tableIds: [$first]);
+    $coming = $this->reserve('20:00', tableIds: [$first]);
+    $this->at('18:00');
+    app(ReservationService::class)->seat($seated->id);
+
+    $this->at('19:50');
+    $floor = liveFloor();
+    expect($floor->viewData('alertLabel'))->toBe('Mesa 1 passou do previsto');
+    $floor->assertSeeHtml('aria-expanded="false" aria-controls="alerts"')
+        ->call('toggleAlerts')->assertSeeHtml('aria-expanded="true" aria-controls="alerts"')
+        ->call('move', $coming->id, (string) $second)->assertDontSeeHtml('aria-controls="alerts"')->assertSet('isAlertOpen', false);
+    expect($floor->viewData('alertLabel'))->toBeNull();
+
+    $this->at('19:54');
+    expect(liveFloor()->viewData('alertLabel'))->toBe('O relógio do sistema parou às 19:50');
+    app(ReservationService::class)->move($coming->id, [$first]);
+    expect(liveFloor()->viewData('alertLabel'))->toBe('2 avisos no salão');
+});
+
 it('opens without a house, without tables and with a broken address', function (): void {
     $this->actingAs(User::factory()->create());
     $this->get('/painel')->assertOk()->assertSee('seatline:install');

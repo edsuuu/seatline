@@ -39,6 +39,8 @@ final class FloorView extends Component
 
     public bool $isDoorOpen = false;
 
+    public bool $isAlertOpen = false;
+
     public int|string $walkInSize = 2;
 
     public string $walkInName = '';
@@ -51,7 +53,7 @@ final class FloorView extends Component
 
     public function close(): void
     {
-        $this->reset('tableId', 'reservationId', 'moveTo', 'newPartySize', 'walkInSize', 'walkInName', 'notice', 'problem');
+        $this->reset('tableId', 'reservationId', 'moveTo', 'newPartySize', 'walkInSize', 'walkInName', 'isAlertOpen', 'notice', 'problem');
     }
 
     // A coluna da porta é outro componente: quando ela muda a fila, a planta se redesenha na hora.
@@ -61,6 +63,11 @@ final class FloorView extends Component
     public function toggleDoor(): void
     {
         $this->isDoorOpen = ! $this->isDoorOpen;
+    }
+
+    public function toggleAlerts(): void
+    {
+        $this->isAlertOpen = ! $this->isAlertOpen;
     }
 
     public function open(int $reservationId): void
@@ -101,6 +108,7 @@ final class FloorView extends Component
         if (! empty($targets)) {
             $this->tableId = $targets[0];
             $this->reservationId = $reservationId;
+            $this->reset('isAlertOpen');
         }
     }
 
@@ -450,6 +458,12 @@ final class FloorView extends Component
             }
         }
 
+        $stoppedSince = $board['is_clock_stopped'] ? $this->lastTickLabel($venue) : null;
+        $alerts = array_map(fn (array $conflict): string => "Mesa {$conflict['tableLabel']} passou do previsto", $conflicts);
+        if (! is_null($stoppedSince)) {
+            $alerts[] = "O relógio do sistema {$stoppedSince}";
+        }
+
         $waiting = WaitlistEntry::query()->inLine($board['business_date'])->count();
         $selected = array_find($tables, fn (array $table): bool => $table['id'] === $this->tableId);
 
@@ -460,7 +474,8 @@ final class FloorView extends Component
             'joins' => $this->joins($board['reservations'], $board['tables'], $shown),
             'fixtures' => $venue->fixtures ?? [],
             'conflicts' => $conflicts,
-            'stoppedSince' => $board['is_clock_stopped'] ? $this->lastTickLabel($venue) : null,
+            'stoppedSince' => $stoppedSince,
+            'alertLabel' => count($alerts) > 1 ? count($alerts).' avisos no salão' : $alerts[0] ?? null,
             'arrivals' => $arrivals,
             'doorLabel' => "{$waiting} na fila, ".count($arrivals).' chegando',
             'clock' => is_null($board['night']) ? null : $this->clockView($venue, $board['night'], $board['reservations'], $selected),
