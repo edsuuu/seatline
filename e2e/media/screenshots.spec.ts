@@ -15,9 +15,11 @@ for (const screen of Screens.all) {
                 problems.length = 0;
             }
 
-            for (const width of everyWidth.includes(screen.name) ? Matrix.widths : ([375, 768, 1440] as const)) {
+            const usual = screen.name.startsWith('fila-') ? ([320, 375, 768, 1440] as const) : ([375, 768, 1440] as const);
+            for (const width of everyWidth.includes(screen.name) ? Matrix.widths : usual) {
                 await page.setViewportSize({ width, height: Matrix.heights[width] });
-                await page.screenshot({ path: `test-results/screens/${screen.name}-${width}-${theme}.png` });
+                // As telas longas só se conferem inteiras; a planta e o cartão da fila, como aparecem ao abrir.
+                await page.screenshot({ path: `test-results/screens/${screen.name}-${width}-${theme}.png`, fullPage: /^(relatorio|bloqueios|ajustes)/.test(screen.name) });
             }
 
             if (screen.name === 'componentes') {

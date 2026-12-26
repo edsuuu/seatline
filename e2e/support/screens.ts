@@ -24,6 +24,14 @@ const selected = async (page: Page, label: string): Promise<void> => {
     await page.getByRole('heading', { name: `Mesa ${label}` }).waitFor();
 };
 
+// No computador a porta já está aberta; no celular ela é a gaveta do rodapé.
+const doorOpened = async (page: Page): Promise<void> => {
+    const drawer = page.getByRole('button', { name: /^Na porta/ });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await drawer.click();
+    await page.locator('[aria-controls="door-list"][aria-expanded="true"]').waitFor();
+};
+
 // Cada tela em cada estado que a pessoa pode ver. O teste de página e as capturas percorrem esta mesma lista.
 export class Screens {
     static readonly all: Screen[] = [
@@ -78,6 +86,26 @@ export class Screens {
         { name: 'pagina-da-reserva', scenario: 'crowded', address: '/reserva/e2e-active' },
         { name: 'pagina-da-reserva-fora-do-prazo', scenario: 'crowded', address: '/reserva/e2e-late' },
         { name: 'pagina-da-reserva-cancelada', scenario: 'crowded', address: '/reserva/e2e-cancelled' },
+        { name: 'fila-entrar', scenario: 'demo', address: '/fila' },
+        {
+            name: 'fila-entrar-incompleta',
+            scenario: 'demo',
+            address: '/fila',
+            prepare: async (page) => {
+                await page.getByRole('button', { name: 'Entrar na fila' }).click();
+                await page.getByText('Diga seu nome').waitFor();
+            },
+        },
+        { name: 'fila-casa-fechada', scenario: 'fresh', address: '/fila' },
+        { name: 'fila-esperando', scenario: 'line', address: '/fila/e2e-waiting' },
+        { name: 'fila-estimativa-inicial', scenario: 'line', address: '/fila/e2e-initial' },
+        { name: 'fila-chamado', scenario: 'line', address: '/fila/e2e-called' },
+        { name: 'fila-tolerancia-vencida', scenario: 'line', address: '/fila/e2e-expired' },
+        { name: 'fila-nao-veio', scenario: 'line', address: '/fila/e2e-missed' },
+        { name: 'fila-saiu', scenario: 'line', address: '/fila/e2e-left' },
+        { name: 'fila-tirado', scenario: 'line', address: '/fila/e2e-removed' },
+        { name: 'fila-sentado', scenario: 'line', address: '/fila/e2e-seated' },
+        { name: 'fila-link-invalido', scenario: 'line', address: '/fila/link-que-nao-existe', isMissing: true },
         { name: 'pagina-que-nao-existe', scenario: 'demo', address: '/nao-existe', isMissing: true },
         { name: 'entrar', scenario: 'demo', address: '/painel/entrar' },
         {
@@ -95,6 +123,34 @@ export class Screens {
         { name: 'salao-60-mesas', scenario: 'crowded', address: '/painel', isStaff: true },
         { name: 'salao-mesa-atrasada', scenario: 'crowded', address: '/painel', isStaff: true, prepare: (page) => selected(page, '5') },
         { name: 'salao-mesa-livre', scenario: 'crowded', address: '/painel', isStaff: true, prepare: (page) => selected(page, '14') },
+        { name: 'salao-fila-40', scenario: 'line', address: '/painel', isStaff: true, prepare: doorOpened },
+        { name: 'salao-fila-3', scenario: 'demo', address: '/painel', isStaff: true, prepare: doorOpened },
+        { name: 'salao-fila-vazia', scenario: 'quiet', address: '/painel', isStaff: true, prepare: doorOpened },
+        { name: 'salao-mesa-chamada', scenario: 'line', address: '/painel', isStaff: true, prepare: (page) => selected(page, '5') },
+        { name: 'salao-chamar-da-mesa', scenario: 'line', address: '/painel', isStaff: true, prepare: (page) => selected(page, '12') },
+        {
+            name: 'salao-codigo-do-grupo',
+            scenario: 'line',
+            address: '/painel',
+            isStaff: true,
+            prepare: async (page) => {
+                await doorOpened(page);
+                await page.getByRole('button', { name: /Posição 3/ }).click();
+                await page.getByRole('button', { name: 'Código', exact: true }).click();
+                await page.getByRole('img', { name: /Código QR/ }).waitFor();
+            },
+        },
+        {
+            name: 'salao-incluir-grupo',
+            scenario: 'demo',
+            address: '/painel',
+            isStaff: true,
+            prepare: async (page) => {
+                await doorOpened(page);
+                await page.getByRole('button', { name: 'Incluir grupo' }).click();
+                await page.getByLabel('Nome do grupo').waitFor();
+            },
+        },
         {
             name: 'salao-outra-hora',
             scenario: 'crowded',
@@ -126,6 +182,41 @@ export class Screens {
             },
         },
         { name: 'relatorio', scenario: 'demo', address: '/painel/relatorio', isStaff: true },
+        { name: 'relatorio-vazio', scenario: 'quiet', address: '/painel/relatorio', isStaff: true },
+        {
+            name: 'relatorio-aviso-aberto',
+            scenario: 'line',
+            address: '/painel/relatorio',
+            isStaff: true,
+            prepare: async (page) => {
+                await page.getByRole('button', { name: /^Ver o texto do aviso/ }).first().click();
+                await page.getByRole('button', { name: /^Fechar o texto/ }).waitFor();
+            },
+        },
+        { name: 'bloqueios-vazio', scenario: 'quiet', address: '/painel/reservas/bloqueios', isStaff: true },
+        {
+            name: 'bloqueios-com-reservas',
+            scenario: 'line',
+            address: '/painel/reservas/bloqueios',
+            isStaff: true,
+            prepare: async (page) => {
+                await page.getByRole('button', { name: 'Ver as reservas' }).click();
+                await page.getByRole('link', { name: /^Ver o dia da reserva/ }).first().waitFor();
+            },
+        },
+        { name: 'ajustes', scenario: 'demo', address: '/painel/ajustes', isStaff: true },
+        { name: 'ajustes-sem-turno', scenario: 'fresh', address: '/painel/ajustes', isStaff: true },
+        {
+            name: 'ajustes-recusados',
+            scenario: 'demo',
+            address: '/painel/ajustes',
+            isStaff: true,
+            prepare: async (page) => {
+                await page.getByRole('button', { name: 'Salvar turno' }).click();
+                await page.getByText('Dê um nome ao turno').waitFor();
+            },
+        },
+        { name: 'cartaz-da-porta', scenario: 'demo', address: '/painel/porta', isStaff: true },
         { name: 'editor-sem-mesas', scenario: 'fresh', address: '/painel/planta', isStaff: true },
         { name: 'editor', scenario: 'demo', address: '/painel/planta', isStaff: true },
         {
