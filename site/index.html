@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Seatline: reservas e fila de espera para restaurantes</title>
+    <meta name="description" content="Reserva pelo link, fila de espera com posição no celular e a planta do salão ao vivo para a recepção. Código aberto, em Laravel e Livewire.">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="preload" href="fonts/bodoni-moda.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="site.css">
+    <script src="night.js" type="module"></script>
+</head>
+<body>
+    <a class="skip" href="#reserva">Pular a planta</a>
+
+    <svg class="signs" aria-hidden="true" focusable="false">
+        <symbol id="sign-free" viewBox="0 0 24 24"><path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0zM5 18v2M19 18v2" /></symbol>
+        <symbol id="sign-reserved" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol>
+        <symbol id="sign-late" viewBox="0 0 24 24"><path d="M12 6v6l4 2M20 12v5M20 21h.01M21.25 8.2A10 10 0 1 0 16 21.16" /></symbol>
+        <symbol id="sign-called" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0M22 8c0-2.3-.8-4.3-2-6M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326M4 2C2.8 3.7 2 5.7 2 8" /></symbol>
+        <symbol id="sign-seated" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol>
+        <symbol id="sign-overdue" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" /></symbol>
+        <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></symbol>
+    </svg>
+
+    <div class="night" id="salao">
+        <header class="menu-card">
+            <h1>Seatline</h1>
+            <p>Reservas e fila de espera para restaurantes</p>
+            <nav aria-label="Legenda da planta e seções">
+                <ul class="legend">
+                    <li><a href="#reserva">
+                        <svg class="mini" viewBox="0 0 40 40" aria-hidden="true"><g class="dining-table" data-state="reserved"><circle class="top" cx="20" cy="20" r="17" /><use class="sign-icon" href="#sign-reserved" x="11" y="11" width="18" height="18" /></g></svg>
+                        <span>Reserva <small>com hora: reservada</small></span>
+                    </a></li>
+                    <li><a href="#fila">
+                        <svg class="mini" viewBox="0 0 40 40" aria-hidden="true"><g class="dining-table" data-state="called"><circle class="top" cx="20" cy="20" r="17" /><use class="sign-icon" href="#sign-called" x="11" y="11" width="18" height="18" /></g></svg>
+                        <span>Fila de espera <small>pontilhada: chamada</small></span>
+                    </a></li>
+                    <li><a href="#mesa-vira">
+                        <svg class="mini" viewBox="0 0 40 40" aria-hidden="true"><g class="dining-table" data-state="seated"><circle class="top" cx="20" cy="20" r="17" /><use class="sign-icon" href="#sign-seated" x="11" y="11" width="18" height="18" /></g></svg>
+                        <span>A mesa vira <small>acesa: ocupada</small></span>
+                    </a></li>
+                    <li><a href="#relatorio">
+                        <svg class="mini" viewBox="0 0 40 40" aria-hidden="true"><g class="dining-table" data-state="free"><circle class="top" cx="20" cy="20" r="17" /><use class="sign-icon" href="#sign-free" x="11" y="11" width="18" height="18" /></g></svg>
+                        <span>Relatório da noite <small>apagada: livre</small></span>
+                    </a></li>
+                </ul>
+            </nav>
+            <div class="tools">
+                <label class="theme"><input type="checkbox" id="light"><svg class="icon" aria-hidden="true"><use href="#sun" /></svg><span>Tema claro</span></label>
+                <a href="https://github.com/edsuuu/seatline">Código</a>
+                <script src="theme.js"></script>
+            </div>
+        </header>
+
+        <section class="stage" aria-label="Planta do salão">
+            <div class="plan-scroll" tabindex="0" role="group" aria-label="Planta do salão, com rolagem">
+                <svg class="plan" width="655" height="421" viewBox="-30 20 774 476" role="img" aria-label="Doze mesas da casa de exemplo vistas de cima, com o estado de cada uma" aria-describedby="floor-summary">
+            <rect class="room" x="-28" y="22" width="770" height="472" />
+            <g class="fixture" transform="translate(640 190)"><rect width="70" height="120" rx="2" /><text x="35" y="60" transform="rotate(-90 35 60)">Balcão</text></g>
+            <g class="fixture" transform="translate(0 200)"><rect width="26" height="100" rx="2" /><text x="13" y="50" transform="rotate(-90 13 50)">Entrada</text></g>
+            <line class="join" data-join="4+5" data-hidden x1="108" y1="248" x2="248" y2="248" />
+            <line class="join" data-join="8+9" x1="144" y1="418" x2="374" y2="418" />
+            <g class="dining-table" data-table="1" data-state="called" transform="translate(60 50)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(93 42) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 42) rotate(270)" />
+                <circle class="top" cx="42" cy="42" r="42" />
+                <g transform="translate(42 42)"><use class="sign-icon" href="#sign-called" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">1</text><text class="sign" y="25">9 min</text></g>
+            </g>
+            <g class="dining-table" data-table="2" data-state="seated" transform="translate(200 50)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(93 42) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 42) rotate(270)" />
+                <circle class="top" cx="42" cy="42" r="42" />
+                <g transform="translate(42 42)"><use class="sign-icon" href="#sign-seated" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">2</text><text class="sign" y="25">39 min</text></g>
+            </g>
+            <g class="dining-table" data-table="3" data-state="seated" transform="translate(340 50)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(93 42) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 42) rotate(270)" />
+                <circle class="top" cx="42" cy="42" r="42" />
+                <g transform="translate(42 42)"><use class="sign-icon" href="#sign-seated" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">3</text><text class="sign" y="25">7 min</text></g>
+            </g>
+            <g class="dining-table" data-table="4" data-state="seated" transform="translate(60 200)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 48) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(105 48) rotate(90)" />
+                <rect class="top" width="96" height="96" rx="4" />
+                <g transform="translate(48 48)"><use class="sign-icon" href="#sign-seated" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">4</text><text class="sign" y="25">33 min</text></g>
+            </g>
+            <g class="dining-table" data-table="5" data-state="reserved" transform="translate(200 200)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 48) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(105 48) rotate(90)" />
+                <rect class="top" width="96" height="96" rx="4" />
+                <g transform="translate(48 48)"><use class="sign-icon" href="#sign-reserved" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">5</text><text class="sign" y="25">21:30</text></g>
+            </g>
+            <g class="dining-table" data-table="6" data-state="seated" transform="translate(340 200)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 48) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(105 48) rotate(90)" />
+                <rect class="top" width="96" height="96" rx="4" />
+                <g transform="translate(48 48)"><use class="sign-icon" href="#sign-seated" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">6</text><text class="sign" y="25">2 min</text></g>
+            </g>
+            <g class="dining-table" data-table="7" data-state="seated" transform="translate(480 200)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 48) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(105 48) rotate(90)" />
+                <rect class="top" width="96" height="96" rx="4" />
+                <g transform="translate(48 48)"><use class="sign-icon" href="#sign-seated" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">7</text><text class="sign" y="25">53 min</text></g>
+            </g>
+            <g class="dining-table" data-table="8" data-state="seated" transform="translate(60 370)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(42 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(84 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(126 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(42 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(84 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(126 105) rotate(0)" />
+                <rect class="top" width="168" height="96" rx="4" />
+                <g transform="translate(84 48)"><use class="sign-icon" href="#sign-seated" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">8</text><text class="sign" y="25">4 min</text></g>
+            </g>
+            <g class="dining-table" data-table="9" data-state="seated" transform="translate(290 370)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(42 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(84 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(126 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(42 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(84 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(126 105) rotate(0)" />
+                <rect class="top" width="168" height="96" rx="4" />
+                <g transform="translate(84 48)"><use class="sign-icon" href="#sign-seated" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">9</text><text class="sign" y="25">4 min</text></g>
+            </g>
+            <g class="dining-table" data-table="10" data-state="seated" transform="translate(510 370)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(40.8 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(81.6 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(122.4 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(163.2 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(40.8 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(81.6 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(122.4 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(163.2 105) rotate(0)" />
+                <rect class="top" width="204" height="96" rx="4" />
+                <g transform="translate(102 48)"><use class="sign-icon" href="#sign-seated" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">10</text><text class="sign" y="25">10 min</text></g>
+            </g>
+            <g class="dining-table" data-table="11" data-state="seated" transform="translate(480 50)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(93 42) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 42) rotate(270)" />
+                <circle class="top" cx="42" cy="42" r="42" />
+                <g transform="translate(42 42)"><use class="sign-icon" href="#sign-seated" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">11</text><text class="sign" y="25">20 min</text></g>
+            </g>
+            <g class="dining-table" data-table="12" data-state="seated" transform="translate(620 50)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(93 42) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 42) rotate(270)" />
+                <circle class="top" cx="42" cy="42" r="42" />
+                <g transform="translate(42 42)"><use class="sign-icon" href="#sign-seated" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">12</text><text class="sign" y="25">29 min</text></g>
+            </g>
+                </svg>
+            </div>
+            <div class="pan" role="group" aria-label="Andar pela planta" hidden>
+                <button type="button" data-x="-1" data-y="0" aria-label="Andar para a esquerda"><svg class="icon left" aria-hidden="true"><use href="#arrow" /></svg></button>
+                <button type="button" data-x="0" data-y="-1" aria-label="Andar para cima"><svg class="icon up" aria-hidden="true"><use href="#arrow" /></svg></button>
+                <button type="button" data-x="0" data-y="1" aria-label="Andar para baixo"><svg class="icon down" aria-hidden="true"><use href="#arrow" /></svg></button>
+                <button type="button" data-x="1" data-y="0" aria-label="Andar para a direita"><svg class="icon" aria-hidden="true"><use href="#arrow" /></svg></button>
+            </div>
+        </section>
+
+        <aside aria-label="Fila na porta">
+            <details class="door" open>
+                <summary><span class="title">Na porta</span> <span data-queue-count>5 na fila</span></summary>
+                <h2>Na porta</h2>
+                <ol class="queue" data-queue tabindex="0" aria-label="Grupos na fila">
+                    <li data-called><span class="position">3</span><div><strong>Gil</strong><span class="soft">2 pessoas, há 20 min</span><span class="detail">Chamado para a mesa 1</span></div></li>
+                    <li><span class="position">1</span><div><strong>Noel</strong><span class="soft">4 pessoas, há 50 min</span><span class="detail">Espera de 0 a 25 min</span></div></li>
+                    <li><span class="position">2</span><div><strong>Otto</strong><span class="soft">3 pessoas, há 30 min</span><span class="detail">Espera de 25 a 65 min</span></div></li>
+                    <li><span class="position">4</span><div><strong>Teo</strong><span class="soft">2 pessoas, há 10 min</span><span class="detail">Espera de 5 a 35 min</span></div></li>
+                    <li><span class="position">5</span><div><strong>Cleo</strong><span class="soft">4 pessoas, há 5 min</span><span class="detail">Espera de 55 a 90 min</span></div></li>
+                </ol>
+                <template id="place"><li><span class="position"></span><div><strong></strong><span class="soft"></span><span class="detail"></span></div></li></template>
+            </details>
+        </aside>
+
+        <section class="night-clock" aria-label="Relógio da noite">
+            <div class="clock-line">
+                <output class="title" for="night-clock" data-clock-label>21:10</output>
+                <p id="floor-summary">10 ocupadas, 1 chamada, 1 reservada.</p>
+            </div>
+            <svg class="clock-marks pins" width="100%" height="34" aria-hidden="true">
+                <line x1="0%" x2="0%" y1="34" y2="16" /><circle cx="0%" cy="16" r="4" />
+                <line x1="11.11%" x2="11.11%" y1="34" y2="22" /><circle cx="11.11%" cy="22" r="4" />
+                <line x1="22.22%" x2="22.22%" y1="34" y2="22" /><circle cx="22.22%" cy="22" r="4" />
+                <line x1="33.33%" x2="33.33%" y1="34" y2="22" /><circle cx="33.33%" cy="22" r="4" />
+                <line x1="44.44%" x2="44.44%" y1="34" y2="22" /><circle cx="44.44%" cy="22" r="4" />
+                <line x1="55.56%" x2="55.56%" y1="34" y2="28" /><circle cx="55.56%" cy="28" r="4" />
+            </svg>
+            <input type="range" id="night-clock" class="clock-range" min="0" max="27" step="1" value="13" aria-label="Hora da noite" aria-valuetext="21 horas e 10 minutos" aria-describedby="floor-summary" hidden>
+            <svg class="clock-marks hours" width="100%" height="22" aria-hidden="true">
+                <text x="0%" y="16">19h</text>
+                <text x="22.22%" y="16">20h</text>
+                <text x="44.44%" y="16">21h</text>
+                <text x="66.67%" y="16">22h</text>
+                <text x="88.89%" y="16">23h</text>
+                <text class="last" x="100%" y="16">23h30</text>
+            </svg>
+        </section>
+    </div>
+
+    <main>
+        <section class="room-section booking" id="reserva" aria-labelledby="booking-title">
+            <div class="words">
+                <h2 id="booking-title">Reserva</h2>
+                <p class="lead">O cliente abre o link da casa, diz o dia e quantas pessoas vêm e escolhe um horário livre. Não cria conta.</p>
+                <h3>A mesma mesa não sai duas vezes</h3>
+                <p>Cada mesa tem um registro único por quarto de hora no banco de dados. Se quarenta pedidos chegam juntos para a mesma mesa, um é gravado.</p>
+                <h3>Grupo grande junta mesas</h3>
+                <p>A gerência diz quais mesas se juntam e quantos cabem. A escolha começa pela mesa única com menos lugar sobrando.</p>
+                <h3>A noite não acaba à meia-noite</h3>
+                <p>O jantar das 23:30 segura a mesa até 1:30 e continua na mesma noite, também quando o relógio muda no horário de verão.</p>
+            </div>
+            <div class="joined two">
+                <figure class="seat">
+                    <div class="table-top"><img class="when-dark" src="media/booking-dark.png" width="375" height="812" loading="lazy" alt="Página de reserva no celular: dia, número de pessoas e horários em forma de mesa, com um escolhido"><img class="when-light" src="media/booking-light.png" width="375" height="812" loading="lazy" alt="Página de reserva no celular: dia, número de pessoas e horários em forma de mesa, com um escolhido"></div>
+                    <figcaption>Escolher o horário</figcaption>
+                </figure>
+                <figure class="seat">
+                    <div class="table-top"><img class="when-dark" src="media/booked-dark.png" width="375" height="812" loading="lazy" alt="Página da reserva confirmada, com o botão de cancelar"><img class="when-light" src="media/booked-light.png" width="375" height="812" loading="lazy" alt="Página da reserva confirmada, com o botão de cancelar"></div>
+                    <figcaption>Ver ou cancelar pelo mesmo link</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="room-section waiting" id="fila" aria-labelledby="queue-title">
+            <div class="words wide">
+                <h2 id="queue-title">Fila de espera</h2>
+                <p class="lead">Quem chega sem reserva lê o código da porta e acompanha a vez pelo celular. A recepção também inclui o grupo e mostra o código dele.</p>
+            </div>
+            <div class="joined three">
+                <figure class="seat">
+                    <div class="table-top"><img class="when-dark" src="media/queue-waiting-dark.png" width="375" height="812" loading="lazy" alt="Página da fila no celular: posição dentro de uma mesa apagada e a faixa de espera em minutos"><img class="when-light" src="media/queue-waiting-light.png" width="375" height="812" loading="lazy" alt="Página da fila no celular: posição dentro de uma mesa apagada e a faixa de espera em minutos"></div>
+                    <figcaption><h3>Esperando</h3>A posição só diminui. A espera é sempre uma faixa, nunca um minuto exato.</figcaption>
+                </figure>
+                <figure class="seat">
+                    <div class="table-top"><img class="when-dark" src="media/queue-called-dark.png" width="375" height="812" loading="lazy" alt="Página da fila depois da chamada: a mesa acende e mostra os minutos de tolerância"><img class="when-light" src="media/queue-called-light.png" width="375" height="812" loading="lazy" alt="Página da fila depois da chamada: a mesa acende e mostra os minutos de tolerância"></div>
+                    <figcaption><h3>Chamado</h3>A mesa acende na tela do cliente e fica guardada até o fim da contagem.</figcaption>
+                </figure>
+                <figure class="seat">
+                    <div class="table-top"><img class="when-dark" src="media/queue-seated-dark.png" width="375" height="812" loading="lazy" alt="Página da fila com o grupo já na mesa"><img class="when-light" src="media/queue-seated-light.png" width="375" height="812" loading="lazy" alt="Página da fila com o grupo já na mesa"></div>
+                    <figcaption><h3>Na mesa</h3>Quem não aparece perde a vez, e a mesa volta para o próximo que cabe nela.</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="room-section turning" id="mesa-vira" aria-labelledby="turn-title">
+            <div class="words wide">
+                <h2 id="turn-title">A mesa vira</h2>
+                <p class="lead">A planta é a tela da recepção. Tocar numa mesa abre quem está nela, até quando, e o que dá para fazer agora.</p>
+            </div>
+            <figure class="film">
+                <div class="table-top">
+                    <video controls muted playsinline preload="metadata" width="1280" height="720" poster="media/turn-poster.png" aria-describedby="turn-steps">
+                        <source src="media/turn.webm" type="video/webm">
+                        <a href="media/turn.webm">Baixar o vídeo da mesa virando</a>
+                    </video>
+                </div>
+                <figcaption>Gravado no produto, com a casa de exemplo. Sem som.</figcaption>
+            </figure>
+            <ol class="turns" id="turn-steps">
+                <li>
+                    <svg class="mini" viewBox="0 0 40 40" aria-hidden="true"><g class="dining-table" data-state="seated"><circle class="top" cx="20" cy="20" r="17" /><use class="sign-icon" href="#sign-seated" x="11" y="11" width="18" height="18" /></g></svg>
+                    <div><h3>Ocupada</h3><p>O relógio da noite mostra o que vem depois em cada mesa.</p></div>
+                </li>
+                <li>
+                    <svg class="mini" viewBox="0 0 40 40" aria-hidden="true"><g class="dining-table" data-state="overdue"><circle class="top" cx="20" cy="20" r="16" /><use class="sign-icon" href="#sign-overdue" x="11" y="11" width="18" height="18" /></g></svg>
+                    <div><h3>Passou do previsto</h3><p>Se outra reserva vai chegar, o painel avisa antes e oferece uma mesa livre.</p></div>
+                </li>
+                <li>
+                    <svg class="mini" viewBox="0 0 40 40" aria-hidden="true"><g class="dining-table" data-state="free"><circle class="top" cx="20" cy="20" r="17" /><use class="sign-icon" href="#sign-free" x="11" y="11" width="18" height="18" /></g></svg>
+                    <div><h3>Livre</h3><p>A recepção libera a mesa, e ela apaga na planta.</p></div>
+                </li>
+                <li>
+                    <svg class="mini" viewBox="0 0 40 40" aria-hidden="true"><g class="dining-table" data-state="called"><circle class="top" cx="20" cy="20" r="16" /><use class="sign-icon" href="#sign-called" x="11" y="11" width="18" height="18" /></g></svg>
+                    <div><h3>Chamada</h3><p>O painel sugere o primeiro da fila que cabe. Quem chama é sempre uma pessoa.</p></div>
+                </li>
+                <li>
+                    <svg class="mini" viewBox="0 0 40 40" aria-hidden="true"><g class="dining-table" data-state="seated"><circle class="top" cx="20" cy="20" r="17" /><use class="sign-icon" href="#sign-seated" x="11" y="11" width="18" height="18" /></g></svg>
+                    <div><h3>Ocupada de novo</h3><p>O grupo senta e a mesa acende.</p></div>
+                </li>
+            </ol>
+        </section>
+
+        <section class="room-section report" id="relatorio" aria-labelledby="report-title">
+            <figure class="sheet">
+                <div class="table-top"><img class="when-dark" src="media/report-dark.png" width="1440" height="900" loading="lazy" alt="Relatório no painel: acerto da espera, reservas, faltas e chamadas da noite e dos últimos 30 dias"><img class="when-light" src="media/report-light.png" width="1440" height="900" loading="lazy" alt="Relatório no painel: acerto da espera, reservas, faltas e chamadas da noite e dos últimos 30 dias"></div>
+                <figcaption>O relatório da casa de exemplo, com dados inventados.</figcaption>
+            </figure>
+            <div class="words">
+                <h2 id="report-title">Relatório da noite</h2>
+                <p class="lead">A casa vê se a espera que prometeu foi a que aconteceu, quantas reservas não vieram e quais avisos falharam.</p>
+                <table>
+                    <caption>Esperas que terminaram dentro da faixa mostrada na entrada, em noites simuladas</caption>
+                    <thead><tr><th scope="col">Noite</th><th scope="col">Esperas</th><th scope="col">Na faixa</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">No ritmo do histórico</th><td>1.147</td><td>76%</td></tr>
+                        <tr><th scope="row">15% mais lenta</th><td>1.111</td><td>73%</td></tr>
+                        <tr><th scope="row">15% mais rápida</th><td>1.057</td><td>78%</td></tr>
+                    </tbody>
+                </table>
+                <p>São noites geradas pelo comando de medida do projeto. Na sua casa, o relatório conta as esperas de verdade.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="closing" aria-labelledby="closing-title">
+        <div class="empty-floor">
+            <svg class="plan" viewBox="-30 20 774 476" role="img" aria-label="O salão às 23h30, com as doze mesas livres">
+            <rect class="room" x="-28" y="22" width="770" height="472" />
+            <g class="fixture" transform="translate(640 190)"><rect width="70" height="120" rx="2" /><text x="35" y="60" transform="rotate(-90 35 60)">Balcão</text></g>
+            <g class="fixture" transform="translate(0 200)"><rect width="26" height="100" rx="2" /><text x="13" y="50" transform="rotate(-90 13 50)">Entrada</text></g>
+            <g class="dining-table" data-table="1" data-state="free" transform="translate(60 50)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(93 42) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 42) rotate(270)" />
+                <circle class="top" cx="42" cy="42" r="42" />
+                <g transform="translate(42 42)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">1</text><text class="sign" y="25">livre</text></g>
+            </g>
+            <g class="dining-table" data-table="2" data-state="free" transform="translate(200 50)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(93 42) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 42) rotate(270)" />
+                <circle class="top" cx="42" cy="42" r="42" />
+                <g transform="translate(42 42)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">2</text><text class="sign" y="25">livre</text></g>
+            </g>
+            <g class="dining-table" data-table="3" data-state="free" transform="translate(340 50)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(93 42) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 42) rotate(270)" />
+                <circle class="top" cx="42" cy="42" r="42" />
+                <g transform="translate(42 42)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">3</text><text class="sign" y="25">livre</text></g>
+            </g>
+            <g class="dining-table" data-table="4" data-state="free" transform="translate(60 200)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 48) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(105 48) rotate(90)" />
+                <rect class="top" width="96" height="96" rx="4" />
+                <g transform="translate(48 48)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">4</text><text class="sign" y="25">livre</text></g>
+            </g>
+            <g class="dining-table" data-table="5" data-state="free" transform="translate(200 200)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 48) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(105 48) rotate(90)" />
+                <rect class="top" width="96" height="96" rx="4" />
+                <g transform="translate(48 48)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">5</text><text class="sign" y="25">livre</text></g>
+            </g>
+            <g class="dining-table" data-table="6" data-state="free" transform="translate(340 200)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 48) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(105 48) rotate(90)" />
+                <rect class="top" width="96" height="96" rx="4" />
+                <g transform="translate(48 48)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">6</text><text class="sign" y="25">livre</text></g>
+            </g>
+            <g class="dining-table" data-table="7" data-state="free" transform="translate(480 200)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(48 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 48) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(105 48) rotate(90)" />
+                <rect class="top" width="96" height="96" rx="4" />
+                <g transform="translate(48 48)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">7</text><text class="sign" y="25">livre</text></g>
+            </g>
+            <g class="dining-table" data-table="8" data-state="free" transform="translate(60 370)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(42 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(84 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(126 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(42 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(84 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(126 105) rotate(0)" />
+                <rect class="top" width="168" height="96" rx="4" />
+                <g transform="translate(84 48)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">8</text><text class="sign" y="25">livre</text></g>
+            </g>
+            <g class="dining-table" data-table="9" data-state="free" transform="translate(290 370)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(42 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(84 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(126 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(42 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(84 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(126 105) rotate(0)" />
+                <rect class="top" width="168" height="96" rx="4" />
+                <g transform="translate(84 48)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">9</text><text class="sign" y="25">livre</text></g>
+            </g>
+            <g class="dining-table" data-table="10" data-state="free" transform="translate(510 370)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(40.8 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(81.6 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(122.4 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(163.2 -9) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(40.8 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(81.6 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(122.4 105) rotate(0)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(163.2 105) rotate(0)" />
+                <rect class="top" width="204" height="96" rx="4" />
+                <g transform="translate(102 48)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">10</text><text class="sign" y="25">livre</text></g>
+            </g>
+            <g class="dining-table" data-table="11" data-state="free" transform="translate(480 50)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(93 42) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 42) rotate(270)" />
+                <circle class="top" cx="42" cy="42" r="42" />
+                <g transform="translate(42 42)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">11</text><text class="sign" y="25">livre</text></g>
+            </g>
+            <g class="dining-table" data-table="12" data-state="free" transform="translate(620 50)">
+                <rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(93 42) rotate(90)" /><rect class="chair" x="-13" y="-4" width="26" height="8" rx="4" transform="translate(-9 42) rotate(270)" />
+                <circle class="top" cx="42" cy="42" r="42" />
+                <g transform="translate(42 42)"><use class="sign-icon" href="#sign-free" x="-8" y="-35" width="16" height="16" /><text class="number" y="6">12</text><text class="sign" y="25">livre</text></g>
+            </g>
+            </svg>
+        </div>
+        <div class="menu-card">
+            <h2 id="closing-title">23h30</h2>
+            <p>O salão esvaziou. Foi a noite que passou lá em cima, na casa de exemplo:</p>
+            <dl>
+                <div><dt>Reservas</dt><dd>16</dd></div>
+                <div><dt>Reservas em que ninguém veio</dt><dd>1</dd></div>
+                <div><dt>Grupos chamados da fila</dt><dd>14</dd></div>
+                <div><dt>Chamadas em que ninguém veio</dt><dd>1</dd></div>
+                <div><dt>Esperas dentro da faixa</dt><dd>9 de 14</dd></div>
+            </dl>
+            <a class="button" href="https://github.com/edsuuu/seatline#instalar">Instalar na sua casa</a>
+            <p class="more"><a href="https://github.com/edsuuu/seatline#limites-conhecidos">Limites conhecidos</a> <a href="#salao">Voltar para a planta</a></p>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,1046 @@
+@font-face {
+    font-family: 'Bodoni Moda';
+    font-weight: 400 900;
+    font-display: swap;
+    src: url('fonts/bodoni-moda.woff2') format('woff2');
+}
+
+/* Os seis papéis da ficha e as duas cores de mesa, iguais às do produto (resources/css/app.css). */
+:root {
+    color-scheme: dark;
+    --ground: #0e1f18;
+    --ink: #f3efe3;
+    --ink-soft: #b5bfb4;
+    --accent: #c9a227;
+    --on-accent: #1a1405;
+    --line: #2b4034;
+    --brass: #c9a227;
+    --on-lit: #14251d;
+    --title: 'Bodoni Moda', 'Bodoni 72', Didot, serif;
+    --side: clamp(1rem, 5vw, 6rem);
+}
+
+:root:has(#light:checked) {
+    color-scheme: light;
+    --ground: #f7f5ee;
+    --ink: #14251d;
+    --ink-soft: #4a5a50;
+    --accent: #14553a;
+    --on-accent: #ffffff;
+    --line: #d5d2c4;
+    --brass: #8a6d00;
+    --on-lit: #f7f5ee;
+}
+
+*,
+::before,
+::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font: 1.125rem/1.55 system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+figure {
+    margin: 0;
+    padding: 0;
+}
+
+ol,
+ul {
+    list-style: none;
+}
+
+h1,
+h2,
+.title,
+h3 {
+    font-family: var(--title);
+    font-weight: 600;
+    text-wrap: balance;
+}
+
+h1,
+h2 {
+    font-size: 2.75rem;
+    line-height: 1.05;
+}
+
+h3,
+.title {
+    font-size: 1.375rem;
+    line-height: 1.25;
+}
+
+a {
+    color: inherit;
+    text-decoration-color: var(--brass);
+    text-underline-offset: 4px;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.skip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    padding: 0.75rem 1rem;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    translate: 0 -120%;
+}
+
+.skip:focus {
+    translate: 0 0;
+}
+
+.signs {
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+symbol,
+.icon {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+}
+
+.icon.left {
+    rotate: 180deg;
+}
+
+.icon.up {
+    rotate: -90deg;
+}
+
+.icon.down {
+    rotate: 90deg;
+}
+
+:root:has(#light:checked) .when-dark,
+:root:not(:has(#light:checked)) .when-light {
+    display: none;
+}
+
+/* A primeira dobra: a planta é a tela, a porta à esquerda, o relógio embaixo. */
+.night {
+    display: grid;
+    grid-template: auto minmax(11rem, 1fr) auto auto / minmax(0, 1fr);
+    min-height: max(100dvh, 40rem);
+}
+
+.menu-card {
+    position: relative;
+    background: var(--ground);
+}
+
+.night .menu-card {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem 0.5rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.night .menu-card > p {
+    line-height: 1.35;
+}
+
+.legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem;
+}
+
+.legend a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+}
+
+.legend a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--brass);
+}
+
+.legend small {
+    display: none;
+    color: var(--ink-soft);
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+.mini {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+}
+
+.tools {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.tools a,
+.theme {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+}
+
+.theme input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.theme:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.theme span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.stage {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+}
+
+.plan-scroll {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.plan-scroll:focus-visible {
+    outline-offset: -3px;
+}
+
+.plan {
+    display: block;
+    min-width: 100%;
+    min-height: 100%;
+    user-select: none;
+}
+
+.pan {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    display: flex;
+    gap: 0.25rem;
+}
+
+.pan button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--ink-soft);
+    border-radius: 2px;
+    background: var(--ground);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.pan button:hover {
+    border-color: var(--ink);
+}
+
+.room {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 2;
+}
+
+.fixture rect {
+    fill: var(--line);
+}
+
+.fixture text {
+    fill: var(--ink);
+    font-size: 16px;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.join {
+    stroke: var(--brass);
+    stroke-width: 10;
+}
+
+.join[data-hidden] {
+    visibility: hidden;
+}
+
+.dining-table {
+    color: var(--ink);
+}
+
+.dining-table .top {
+    fill: var(--ground);
+    stroke: var(--brass);
+    stroke-width: 1.5;
+}
+
+.dining-table .chair {
+    fill: var(--ground);
+    stroke: var(--ink-soft);
+}
+
+.dining-table text {
+    fill: currentColor;
+    font-size: 15px;
+    text-anchor: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+.dining-table .number {
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.dining-table:is([data-state='seated'], [data-state='overdue']) {
+    color: var(--on-lit);
+}
+
+.dining-table:is([data-state='seated'], [data-state='overdue']) :is(.top, .chair) {
+    fill: var(--ink);
+    stroke: var(--ink);
+}
+
+.dining-table[data-state='overdue'] .top {
+    stroke: var(--brass);
+    stroke-width: 6;
+    stroke-dasharray: 10 7;
+}
+
+.dining-table[data-state='late'] .top {
+    stroke-width: 4;
+}
+
+.dining-table[data-state='called'] .top {
+    stroke-width: 4;
+    stroke-dasharray: 2 6;
+    stroke-linecap: round;
+}
+
+.plan[data-settling] .dining-table {
+    animation: settle 120ms ease-out;
+}
+
+.door {
+    border-top: 1px solid var(--line);
+    padding: 0 1rem;
+}
+
+.door summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 2.75rem;
+    list-style: none;
+    cursor: pointer;
+}
+
+.door summary::-webkit-details-marker {
+    display: none;
+}
+
+.door > h2 {
+    display: none;
+}
+
+.queue {
+    max-height: 38dvh;
+    overflow-y: auto;
+}
+
+.queue:empty::before {
+    content: 'Ninguém na fila.';
+    display: block;
+    padding: 0.75rem 0;
+    color: var(--ink-soft);
+}
+
+.queue li {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--line);
+    font-size: 1rem;
+    line-height: 1.45;
+}
+
+.queue .position {
+    font: 600 1.375rem/1.1 var(--title);
+}
+
+.queue div > * {
+    display: block;
+}
+
+.queue [data-called] .detail {
+    font-weight: 600;
+}
+
+.soft {
+    color: var(--ink-soft);
+}
+
+.night-clock {
+    border-top: 1px solid var(--line);
+    padding: 0.5rem 1rem 0.6rem;
+}
+
+.clock-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 1rem;
+    min-height: 3.1rem;
+    line-height: 1.35;
+}
+
+.clock-line p {
+    font-size: 1rem;
+}
+
+.clock-marks {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    padding: 0 14px;
+}
+
+.clock-marks line {
+    stroke: var(--brass);
+    stroke-width: 1.5;
+}
+
+.clock-marks circle {
+    fill: var(--brass);
+}
+
+.clock-marks text {
+    fill: var(--ink-soft);
+    font-size: 16px;
+    text-anchor: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+.clock-marks .last {
+    display: none;
+    text-anchor: end;
+    translate: 14px 0;
+}
+
+.clock-range {
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+}
+
+.clock-range::-webkit-slider-runnable-track {
+    height: 2px;
+    background: var(--ink-soft);
+}
+
+.clock-range::-moz-range-track {
+    height: 2px;
+    background: var(--ink-soft);
+}
+
+.clock-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -13px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.clock-range::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+/* Cada seção é uma sala: a parede tem o vão da porta. */
+.room-section {
+    padding: 4rem var(--side);
+    border-top: 2px solid;
+    border-image: linear-gradient(90deg, var(--line) 0 8%, transparent 8% calc(8% + 5rem), var(--line) calc(8% + 5rem)) 1;
+}
+
+.words {
+    display: grid;
+    gap: 0.75rem;
+    align-content: center;
+    max-width: 38rem;
+}
+
+.words h3 {
+    margin-top: 0.75rem;
+}
+
+.lead {
+    font-size: 1.25rem;
+    line-height: 1.5;
+}
+
+/* Uma tela do produto é um tampo com cadeiras em volta. Telas da mesma história são mesas juntas. */
+.table-top {
+    position: relative;
+    border: 1.5px solid var(--brass);
+    border-radius: 4px;
+    background: var(--ground);
+}
+
+.table-top img,
+.table-top video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+}
+
+:root:has(#light:checked) .table-top img.when-dark,
+:root:not(:has(#light:checked)) .table-top img.when-light {
+    display: none;
+}
+
+.table-top::before,
+.table-top::after {
+    content: '';
+    position: absolute;
+    background: var(--ink);
+    -webkit-mask: url('media/chair-side.svg') center / 10px 110px space;
+    mask: url('media/chair-side.svg') center / 10px 110px space;
+}
+
+.table-top::before {
+    inset: 0 auto 0 -15px;
+    width: 10px;
+}
+
+.table-top::after {
+    inset: 0 -15px 0 auto;
+    width: 10px;
+}
+
+.film .table-top::before,
+.film .table-top::after,
+.sheet .table-top::before,
+.sheet .table-top::after {
+    inset: -15px 0 auto;
+    width: auto;
+    height: 10px;
+    -webkit-mask: url('media/chair-top.svg') center / 110px 10px space;
+    mask: url('media/chair-top.svg') center / 110px 10px space;
+}
+
+.film .table-top::after,
+.sheet .table-top::after {
+    inset: auto 0 -15px;
+}
+
+.joined {
+    display: grid;
+    gap: 3.5rem;
+    justify-items: center;
+}
+
+.seat {
+    position: relative;
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    width: min(100% - 2.5rem, 21rem);
+}
+
+.seat + .seat::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: calc(50% - 5px);
+    width: 10px;
+    height: 2.75rem;
+    background: var(--brass);
+}
+
+figcaption {
+    line-height: 1.5;
+}
+
+.seat figcaption {
+    padding-bottom: 0.5rem;
+}
+
+.room-section > * + * {
+    margin-top: 2.5rem;
+}
+
+.film figcaption,
+.sheet figcaption {
+    margin-top: 1.75rem;
+    color: var(--ink-soft);
+}
+
+.turns {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.turns li {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    gap: 1rem;
+}
+
+.turns .mini {
+    width: 4rem;
+    height: 4rem;
+}
+
+table {
+    width: 100%;
+    margin: 0.75rem 0;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+caption {
+    padding-bottom: 0.75rem;
+    text-align: left;
+    text-wrap: balance;
+}
+
+th,
+td {
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+    vertical-align: baseline;
+}
+
+th:first-child {
+    text-align: left;
+}
+
+thead th {
+    border-bottom-color: var(--brass);
+}
+
+tbody th {
+    font-weight: 400;
+}
+
+tbody td:last-child {
+    font: 600 1.75rem/1 var(--title);
+}
+
+/* O fechamento repete a dobra, com a casa vazia. */
+.closing {
+    display: grid;
+    gap: 2rem;
+    padding: 2rem 1rem;
+    border-top: 2px solid var(--line);
+}
+
+.closing .menu-card {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+}
+
+.empty-floor .plan {
+    width: 100%;
+    height: auto;
+}
+
+/* Casa vazia: no celular o desenho é pequeno, então fica só o número da mesa, maior. */
+.closing :is(.sign, .sign-icon) {
+    display: none;
+}
+
+.closing .dining-table .number {
+    font-size: 40px;
+    translate: 0 8px;
+}
+
+dl div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+    line-height: 1.35;
+}
+
+dl div:first-child {
+    border-top: 1px solid var(--brass);
+}
+
+dd {
+    flex: none;
+    font: 600 1.75rem/1 var(--title);
+}
+
+.button {
+    display: grid;
+    place-items: center;
+    min-height: 3rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+}
+
+.button:hover {
+    border-color: var(--ink);
+}
+
+.more {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 1.5rem;
+}
+
+.more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+}
+
+@media (min-width: 768px) {
+    .pan {
+        display: none;
+    }
+
+    .night .menu-card {
+        padding: 1rem 2rem;
+    }
+
+    .legend {
+        grid-template-columns: repeat(4, auto);
+        justify-content: space-between;
+    }
+
+    .tools {
+        top: 1rem;
+        right: 2rem;
+        gap: 1.5rem;
+    }
+
+    .theme span {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+    }
+
+    .night-clock {
+        padding: 0.75rem 2rem;
+    }
+
+    .clock-line {
+        flex-wrap: nowrap;
+        min-height: 0;
+    }
+
+    .clock-marks .last {
+        display: block;
+    }
+
+    .room-section {
+        padding-block: 6rem;
+    }
+
+    .joined {
+        gap: 0;
+        container-type: inline-size;
+    }
+
+    .joined.two {
+        --column: 50cqi;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .joined.three {
+        --column: calc(100cqi / 3);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .seat {
+        --seat: min(var(--column) - 4rem, 23rem);
+        width: var(--seat);
+    }
+
+    /* O traço vai de um tampo ao outro. */
+    .seat + .seat::before {
+        bottom: auto;
+        top: 11rem;
+        left: auto;
+        right: 100%;
+        width: calc(var(--column) - var(--seat));
+        height: 10px;
+    }
+
+    .turns {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+
+    .turns li {
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+    }
+
+    .closing {
+        padding: 3rem 2rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .night {
+        grid-template: auto minmax(0, 1fr) auto / 20rem minmax(0, 1fr);
+        height: max(100dvh, 40rem);
+    }
+
+    .night .menu-card,
+    .night-clock {
+        grid-column: 1 / -1;
+    }
+
+    .night aside {
+        grid-area: 2 / 1;
+        border-right: 1px solid var(--line);
+    }
+
+    .stage {
+        grid-area: 2 / 2;
+    }
+
+    .door {
+        padding: 1.5rem 1.25rem;
+        border-top: 0;
+    }
+
+    .door summary {
+        display: none;
+    }
+
+    .door > h2 {
+        display: block;
+        margin-bottom: 1rem;
+    }
+
+    .queue {
+        max-height: calc(max(100dvh, 40rem) - 28rem);
+    }
+
+    .legend small {
+        display: block;
+    }
+
+    .room-section > * + * {
+        margin-top: 3.5rem;
+    }
+
+    .booking,
+    .report {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: clamp(3rem, 6vw, 7rem);
+    }
+
+    .report {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        align-items: center;
+    }
+
+    .booking > * + *,
+    .report > * + * {
+        margin-top: 0;
+    }
+
+    .words.wide {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        align-items: baseline;
+        gap: clamp(3rem, 6vw, 7rem);
+        max-width: none;
+    }
+
+    .words.wide .lead {
+        max-width: 40rem;
+    }
+
+    .closing {
+        grid-template-columns: minmax(0, 1fr) 24rem;
+        align-items: center;
+        padding: 4rem var(--side);
+    }
+
+    .closing .menu-card {
+        padding: 2rem 1.75rem;
+        border: 1.5px solid var(--brass);
+        outline: 1px solid var(--line);
+        outline-offset: -7px;
+    }
+}
+
+@media (min-width: 1280px) {
+    .night {
+        position: relative;
+        grid-template: minmax(0, 1fr) auto / 20rem minmax(0, 1fr);
+    }
+
+    .night aside {
+        grid-area: 1 / 1;
+    }
+
+    .stage {
+        grid-area: 1 / 2;
+        margin-right: 20rem;
+    }
+
+    .night-clock {
+        grid-row: 2;
+    }
+
+    /* O cartão de menu, em pé no canto da planta. */
+    .night .menu-card {
+        position: absolute;
+        top: 1.5rem;
+        right: 1.5rem;
+        z-index: 1;
+        gap: 0.75rem;
+        width: 17.5rem;
+        padding: 1.5rem;
+        border: 1.5px solid var(--brass);
+        outline: 1px solid var(--line);
+        outline-offset: -7px;
+    }
+
+    .legend {
+        grid-template-columns: minmax(0, 1fr);
+        margin-top: 0.25rem;
+    }
+
+    .legend li {
+        border-top: 1px solid var(--line);
+    }
+
+    .legend a {
+        padding: 0.6rem 0;
+    }
+
+    .queue {
+        max-height: calc(max(100dvh, 40rem) - 18rem);
+    }
+
+    .legend .mini {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    .tools {
+        position: static;
+        justify-content: space-between;
+        border-top: 1px solid var(--line);
+        padding-top: 0.25rem;
+    }
+}
+
+@keyframes settle {
+    from {
+        opacity: 0.6;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
