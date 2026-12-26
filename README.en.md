@@ -39,6 +39,8 @@ Point the web server at `public/`. Add the scheduler to cron, or calls never exp
 * * * * * cd /path/to/seatline && php artisan schedule:run >> /dev/null 2>&1
 ```
 
+`php artisan seatline:user` adds a login or changes its password. A new password ends the open sessions of that login.
+
 Behind a proxy, set `TRUSTED_PROXIES` to its address. When you rotate `APP_KEY`, keep the old one in `APP_PREVIOUS_KEYS`.
 
 ## Known limits
