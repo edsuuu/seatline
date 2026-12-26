@@ -47,7 +47,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "@php artisan serve --host=127.0.0.1 --port=4370"
+            "php artisan schedule:work & worker=$!; trap \"kill $worker\" EXIT INT TERM; php artisan serve --host=127.0.0.1 --port=4370"
         ],
         "check": [
             "pint --test",
