@@ -255,7 +255,7 @@
         }
 
         .staff-menu nav ul {
-            @apply grid gap-0;
+            @apply grid justify-stretch gap-0;
         }
 
         .staff-menu nav a {

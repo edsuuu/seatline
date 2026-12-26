@@ -68,7 +68,7 @@
                                     @endif
                                     @if (! is_null($row['notes'])) <span class="block text-ink-soft wrap-anywhere">{{ $row['notes'] }}</span> @endif
                                 </td>
-                                <td class="hidden md:table-cell">{{ $row['party'] }}</td>
+                                <td class="hidden whitespace-nowrap md:table-cell">{{ $row['party'] }}</td>
                                 <td class="hidden md:table-cell">{{ $row['tableLabel'] }}</td>
                                 <td class="hidden md:table-cell"><span class="flex items-center gap-2"><x-ui.group-icon :group="$row['group']" />{{ $row['groupLabel'] }}</span></td>
                                 <td>
