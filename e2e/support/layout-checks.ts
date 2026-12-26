@@ -35,7 +35,9 @@ export class LayoutChecks {
                     problems.push(`texto fora da tela: ${nameOf(element)}`);
                 }
                 const box = element.closest('button, a.button, th, td, .plate-top, label, summary, legend')?.getBoundingClientRect();
-                if (box !== undefined && (text.left < box.left - 1 || text.right > box.right + 1 || text.top < box.top - 2 || text.bottom > box.bottom + 2)) {
+                // A altura medida é a da fonte inteira. Num título de entrelinha justa ela passa da linha sem que a letra passe.
+                const spare = 2 + Math.max(0, (range.getClientRects()[0].height - parseFloat(getComputedStyle(element).lineHeight)) / 2 || 0);
+                if (box !== undefined && (text.left < box.left - 1 || text.right > box.right + 1 || text.top < box.top - spare || text.bottom > box.bottom + spare)) {
                     problems.push(`texto passa da caixa: ${nameOf(element)}`);
                 }
                 for (let parent: Element | null = element; parent !== null; parent = parent.parentElement) {

@@ -23,7 +23,7 @@ for (const width of Matrix.flowWidths) {
             await expect(page.getByText('Confirmada')).toBeVisible();
 
             await Staff.enter(page, Scenarios.url('demo'), '/painel/reservas');
-            await page.getByRole('link', { name: `Ver no salão a mesa de ${guest}` }).click();
+            await page.getByRole('link', { name: `Ver mesa de ${guest} no salão` }).click();
             await expect(page.getByRole('heading', { name: guest })).toBeVisible();
             await page.getByRole('button', { name: 'Sentar', exact: true }).click();
             await expect(page.getByText('Grupo na mesa.')).toBeVisible();

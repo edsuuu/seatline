@@ -41,7 +41,7 @@ for (const width of Matrix.flowWidths) {
             await expect(client.getByText('estimativa inicial')).toBeVisible();
 
             await openDoor(page);
-            await page.getByRole('button', { name: new RegExp(`^Chamar ${guest} para a mesa`) }).click();
+            await page.getByRole('button', { name: new RegExp(`^Chamar para a mesa .+: ${guest}$`) }).click();
             await expect(page.getByText('Grupo chamado.')).toBeVisible();
             await expect(page.locator('[data-state="called"]')).toHaveCount(1);
 
@@ -66,7 +66,7 @@ for (const width of Matrix.flowWidths) {
             await expect(page.getByText('O próximo que cabe é')).toContainText(guest);
             await page.getByRole('button', { name: `Chamar ${guest}` }).click();
             await expect(page.locator(`[data-label="${label}"]`)).toHaveAttribute('data-state', 'called');
-            await expect(page.locator(`[data-label="${label}"]`)).toHaveAttribute('aria-label', /chamada, 10 min para chegar/);
+            await expect(page.locator(`[data-label="${label}"]`)).toHaveAttribute('aria-label', /10 min para chegar, chamada/);
 
             await page.getByRole('button', { name: `Desfazer a chamada de ${guest}` }).click();
             await expect(page.locator(`[data-label="${label}"]`)).toHaveAttribute('data-state', 'free');
@@ -86,7 +86,7 @@ for (const width of Matrix.flowWidths) {
             await page.getByLabel('Nome do grupo').fill(guest);
             await page.getByLabel('Pessoas').fill('3');
             await page.getByRole('button', { name: 'Pôr na fila' }).click();
-            await expect(page.getByRole('img', { name: 'Código QR da página deste grupo na fila' })).toBeVisible();
+            await expect(page.getByRole('img', { name: 'Código QR da página deste grupo na fila' })).toBeInViewport();
 
             const address = await page.getByRole('link', { name: 'Abrir a página do grupo' }).getAttribute('href');
             expect(address).toMatch(new RegExp(`^${porch}/fila/[A-Za-z0-9_-]{43}$`));

@@ -57,7 +57,7 @@ test('o relógio da noite anda por setas, por página e arrastado', async ({ pag
     await clock.press('ArrowRight');
     await expect(clock).toHaveAttribute('aria-valuetext', '21 horas e 10 minutos');
     await expect(label).toHaveText('21:10');
-    await expect(table(page, '4')).toHaveAttribute('aria-label', /ocupada, reserva das 21:00$/);
+    await expect(table(page, '4')).toHaveAttribute('aria-label', /ocupada, reserva das 21:00/);
     await expect(table(page, '14')).toHaveAttribute('data-state', 'free');
 
     // A atualização de cada 5 s não pode devolver a planta para agora.

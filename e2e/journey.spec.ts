@@ -37,7 +37,7 @@ test('uma noite inteira: link, salão, telefone, fila, chamada, falta e cancelam
         await expect(table).toHaveAttribute('data-state', 'late');
         await table.focus();
         await page.keyboard.press('Enter');
-        await page.getByRole('button', { name: 'Não veio' }).click();
+        await page.getByRole('button', { name: 'Não veio', exact: true }).click();
         await expect(table).not.toHaveAttribute('data-state', 'late');
     });
 

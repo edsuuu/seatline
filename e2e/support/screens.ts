@@ -189,7 +189,7 @@ export class Screens {
             address: '/painel/relatorio',
             isStaff: true,
             prepare: async (page) => {
-                await page.getByRole('button', { name: /^Ver o texto do aviso/ }).first().click();
+                await page.getByRole('button', { name: /^Ver texto do aviso/ }).first().click();
                 await page.getByRole('button', { name: /^Fechar o texto/ }).waitFor();
             },
         },
