@@ -1,6 +1,6 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "edsuuu/seatline",
+    "name": "seatline/seatline",
     "type": "project",
     "description": "Reservas e fila de espera para um restaurante.",
     "keywords": [
