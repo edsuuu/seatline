@@ -31,7 +31,7 @@ test('prints da página do projeto e do README', async ({ page, browser }) => {
     const client = await (await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })).newPage();
 
     const choose = async (): Promise<void> => {
-        await client.getByRole('radio', { name: '4 pessoas' }).check();
+        await client.getByRole('radio', { name: '4 pessoas', exact: true }).check();
         await client.getByRole('radio', { name: '21:30', exact: true }).check();
         await client.getByRole('heading', { name: '21:30' }).waitFor();
         await client.evaluate(() => scrollTo(0, 0));
@@ -45,7 +45,7 @@ test('prints da página do projeto e do README', async ({ page, browser }) => {
     await shoot(client, 'booked');
 
     await client.goto(`${base}/fila`);
-    await client.getByRole('radio', { name: '2 pessoas' }).check();
+    await client.getByRole('radio', { name: '2 pessoas', exact: true }).check();
     await client.getByLabel('Seu nome').fill('Ana Prado');
     await client.getByRole('button', { name: 'Entrar na fila' }).click();
     await client.waitForURL('**/fila/*');
