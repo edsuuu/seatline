@@ -41,6 +41,7 @@ jobs:
       - run: TZ=America/Sao_Paulo vendor/bin/pest --compact
       - run: TZ=Pacific/Auckland vendor/bin/pest --compact
       - run: composer race
+      - run: php artisan seatline:wait-benchmark
 
   test-postgres:
     runs-on: ubuntu-24.04
