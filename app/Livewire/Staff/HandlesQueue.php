@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Staff;
 
+use App\Models\DiningTable;
 use App\Services\Waitlist\WaitlistService;
 
 /**
@@ -15,7 +16,7 @@ trait HandlesQueue
 
     public function callGroup(int $entryId, string $tableIds, WaitlistService $waitlistService): void
     {
-        $targets = $this->tableIdsFrom($tableIds);
+        $targets = DiningTable::idsFrom($tableIds);
         if (empty($targets)) {
             $this->reset('notice');
             $this->problem = 'Escolha a mesa.';
@@ -43,13 +44,5 @@ trait HandlesQueue
     {
         $this->perform(fn () => $waitlistService->remove($entryId), 'Grupo tirado da fila.');
         $this->dispatch('queue-changed');
-    }
-
-    /**
-     * @return list<int>
-     */
-    private function tableIdsFrom(string $value): array
-    {
-        return preg_match('/^\d{1,9}(,\d{1,9}){0,3}$/', $value) === 1 ? array_map(intval(...), explode(',', $value)) : [];
     }
 }

@@ -6,6 +6,7 @@ namespace App\Livewire\Staff;
 
 use App\Domain\WaitlistStatus;
 use App\Exceptions\BookingException;
+use App\Models\DiningTable;
 use App\Models\Reservation;
 use App\Models\WaitlistEntry;
 use App\Services\Waitlist\JoinData;
@@ -76,7 +77,7 @@ final class DoorQueue extends Component
 
     public function seatAtChosen(WaitlistService $waitlistService): void
     {
-        $targets = $this->tableIdsFrom($this->callTo);
+        $targets = DiningTable::idsFrom($this->callTo);
         if (empty($targets)) {
             $this->reset('notice');
             $this->problem = 'Escolha a mesa.';

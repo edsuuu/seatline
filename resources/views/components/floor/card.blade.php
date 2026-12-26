@@ -30,20 +30,7 @@
                         <button type="button" class="button button-primary" wire:click="seat({{ $card['open']['id'] }})" wire:loading.attr="disabled">Sentar</button>
                     @endif
 
-                    <form class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2" wire:submit="move({{ $card['open']['id'] }})">
-                        <x-ui.select label="Mover para" name="moveTo" wire:model="moveTo">
-                            <option value="">{{ empty($card['targets']) ? 'Nenhuma mesa livre serve' : 'Escolha a mesa' }}</option>
-                            @foreach ($card['targets'] as $target)
-                                <option value="{{ $target['value'] }}">{{ $target['label'] }}</option>
-                            @endforeach
-                        </x-ui.select>
-                        <button class="button" @disabled(empty($card['targets']))>Mover</button>
-                    </form>
-
-                    <form class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2" wire:submit="resize({{ $card['open']['id'] }})">
-                        <x-ui.input label="Número de pessoas" name="newPartySize" type="number" inputmode="numeric" min="1" max="200" placeholder="{{ $card['open']['partySize'] }}" wire:model="newPartySize" />
-                        <button class="button">Mudar</button>
-                    </form>
+                    <x-floor.rearrange :id="$card['open']['id']" :party-size="$card['open']['partySize']" :targets="$card['targets']" />
 
                     @if (! $card['open']['isSeated'])
                         <div class="grid grid-cols-2 gap-2">

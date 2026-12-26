@@ -20,7 +20,7 @@
             </div>
         </div>
 
-        <x-ui.outcome :notice="$notice" :problem="$problem" />
+        @if (is_null($change)) <x-ui.outcome :notice="$notice" :problem="$problem" /> @endif
 
         @if ($total === 0)
             <div class="grid max-w-prose gap-2 border-t border-brass pt-6">
@@ -52,7 +52,7 @@
                             <th scope="col" class="hidden lg:table-cell">Pessoas</th>
                             <th scope="col" class="hidden lg:table-cell">Mesa</th>
                             <th scope="col" class="hidden lg:table-cell">Estado</th>
-                            <th scope="col" class="w-26 text-right md:w-56"><span class="sr-only">Ações</span></th>
+                            <th scope="col" class="w-26 text-right md:w-76"><span class="sr-only">Ações</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -76,12 +76,27 @@
                                         @if (! is_null($row['tableId']))
                                             <a class="button px-3" href="{{ route('staff.floor', ['mesa' => $row['tableId']]) }}" aria-label="Ver mesa de {{ $row['name'] }} no salão">Ver mesa</a>
                                         @endif
+                                        @if ($row['canChange'])
+                                            <button type="button" class="button px-3" wire:click="toggle({{ $row['id'] }})" aria-expanded="{{ $row['id'] === ($change['id'] ?? null) ? 'true' : 'false' }}" aria-label="Alterar a reserva de {{ $row['name'] }}">Alterar</button>
+                                        @endif
                                         @if ($row['canCancel'])
                                             <button type="button" class="button px-3" wire:click="cancel({{ $row['id'] }})" wire:confirm="Cancelar a reserva de {{ $row['name'] }}?" aria-label="Cancelar a reserva de {{ $row['name'] }}">Cancelar</button>
                                         @endif
                                     </div>
                                 </td>
                             </tr>
+                            @if ($row['id'] === ($change['id'] ?? null))
+                                {{-- Três colunas é o que o celular tem; as outras três só existem a partir de 1024 px. --}}
+                                <tr wire:key="change-{{ $row['id'] }}">
+                                    <td colspan="3" class="max-lg:pr-0">
+                                        <div class="has-[.notice]:mb-4"><x-ui.outcome :notice="$notice" :problem="$problem" /></div>
+                                        <div class="grid gap-4 md:grid-cols-2" role="group" aria-label="Alterar a reserva de {{ $row['name'] }}">
+                                            <x-floor.rearrange :id="$change['id']" :party-size="$change['partySize']" :targets="$change['targets']" />
+                                        </div>
+                                    </td>
+                                    <td colspan="3" class="hidden lg:table-cell"></td>
+                                </tr>
+                            @endif
                         @endforeach
                     </tbody>
                 </table>

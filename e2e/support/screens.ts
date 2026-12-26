@@ -172,6 +172,16 @@ export class Screens {
         { name: 'reservas-200', scenario: 'crowded', address: '/painel/reservas', isStaff: true },
         { name: 'reservas-atrasadas', scenario: 'crowded', address: '/painel/reservas?estado=late', isStaff: true },
         {
+            name: 'reservas-alterar',
+            scenario: 'crowded',
+            address: '/painel/reservas?estado=late',
+            isStaff: true,
+            prepare: async (page) => {
+                await page.getByRole('button', { name: /^Alterar a reserva/ }).first().click();
+                await page.getByLabel('Mover para').waitFor();
+            },
+        },
+        {
             name: 'criar-reserva',
             scenario: 'demo',
             address: '/painel/reservas/nova',

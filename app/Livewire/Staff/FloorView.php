@@ -6,7 +6,6 @@ namespace App\Livewire\Staff;
 
 use App\Domain\FloorPlan;
 use App\Domain\SlotClock;
-use App\Models\DiningTable;
 use App\Models\Reservation;
 use App\Models\Venue;
 use App\Models\WaitlistEntry;
@@ -29,7 +28,7 @@ use Livewire\Component;
  */
 final class FloorView extends Component
 {
-    use HandlesQueue;
+    use HandlesQueue, RearrangesReservations;
 
     private const int CLOCK_STEP_MINUTES = 10;
 
@@ -39,10 +38,6 @@ final class FloorView extends Component
     public ?int $reservationId = null;
 
     public bool $isDoorOpen = false;
-
-    public string $moveTo = '';
-
-    public int|string $newPartySize = '';
 
     public int|string $walkInSize = 2;
 
@@ -102,25 +97,10 @@ final class FloorView extends Component
 
     public function move(int $reservationId, ReservationService $reservationService, ?string $tableIds = null): void
     {
-        $targets = $this->tableIdsFrom($tableIds ?? $this->moveTo);
-        if (empty($targets)) {
-            $this->reset('notice');
-            $this->problem = 'Escolha para onde mover.';
-
-            return;
-        }
-
-        if ($this->perform(fn () => $reservationService->move($reservationId, $targets), 'Reserva movida para a mesa '.DiningTable::labelFor($targets).'.')) {
-            $this->reset('moveTo');
+        $targets = $this->moveReservation($reservationId, $tableIds ?? $this->moveTo, $reservationService);
+        if (! empty($targets)) {
             $this->tableId = $targets[0];
             $this->reservationId = $reservationId;
-        }
-    }
-
-    public function resize(int $reservationId, ReservationService $reservationService): void
-    {
-        if ($this->perform(fn () => $reservationService->resize($reservationId, (int) $this->newPartySize), 'Número de pessoas mudado.')) {
-            $this->reset('newPartySize');
         }
     }
 
@@ -344,16 +324,6 @@ final class FloorView extends Component
             }
         }
 
-        $targets = [];
-        if (! is_null($open) && $open['group'] !== 'called') {
-            $nowSlot = SlotClock::slotAt(now()->getTimestamp());
-            foreach ($reservationService->freeUnits(max($nowSlot, $open['start_slot']), max($nowSlot + 1, $open['end_slot']), $open['party_size'], $open['id']) as $unit) {
-                if ($unit['table_ids'] !== $open['table_ids']) {
-                    $targets[] = ['value' => implode(',', $unit['table_ids']), 'label' => "Mesa {$unit['label']}, até {$unit['max_seats']} lugares"];
-                }
-            }
-        }
-
         $canWalkIn = ! $table['isOutOfUse'] && ! in_array($table['state'], ['seated', 'overdue', 'called'], true);
         $calledId = ($open['group'] ?? null) === 'called' ? WaitlistEntry::query()->where('reservation_id', $open['id'])->value('id') : null;
 
@@ -363,7 +333,7 @@ final class FloorView extends Component
             'callers' => $canWalkIn ? $this->callers($table['id'], $waitlistService) : null,
             'open' => is_null($open) ? null : $this->rowView($open, $clock),
             'others' => $others,
-            'targets' => $targets,
+            'targets' => is_null($open) || $open['group'] === 'called' ? [] : $this->moveTargets($open, $open['table_ids'], $reservationService),
             'canWalkIn' => $canWalkIn,
         ];
     }

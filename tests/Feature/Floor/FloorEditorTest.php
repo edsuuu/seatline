@@ -71,7 +71,7 @@ it('lists the reservations of a table before taking it out of use and keeps them
     $reservation = $this->reserve('20:00');
 
     $editor = editor()->call('select', $tableId)->call('deactivateTable')
-        ->assertSee(['Esta mesa tem reserva marcada', 'Lia Ferro', 'sexta-feira, 13 de novembro, 20:00']);
+        ->assertSee(['Esta mesa tem reserva marcada', 'Lia Ferro', 'sexta-feira, 13 de novembro, 20:00', 'abra o dia dela em Reservas e toque em Alterar']);
     expect(DiningTable::query()->findOrFail($tableId)->is_active)->toBeTrue();
 
     $editor->call('deactivateTable', true)->assertSee('Mesa fora de uso.');

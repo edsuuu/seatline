@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Livewire\Staff;
 
+use App\Domain\SlotClock;
 use App\Models\Reservation;
 use App\Models\Venue;
 use App\Services\Booking\ReservationService;
+use App\Services\Booking\TableHoldService;
 use App\Services\Shift\ShiftBoardService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
@@ -16,7 +18,7 @@ use Livewire\Component;
 
 final class ReservationsView extends Component
 {
-    use ReportsOutcome;
+    use RearrangesReservations;
 
     private const array GROUPS = [
         'late' => 'Atrasada',
@@ -34,17 +36,43 @@ final class ReservationsView extends Component
     #[Url(as: 'estado')]
     public string $group = '';
 
+    public ?int $openId = null;
+
     public function filter(string $group): void
     {
         $this->group = $group;
+        $this->close();
+    }
+
+    public function updatedDate(): void
+    {
+        $this->close();
+    }
+
+    public function toggle(int $reservationId): void
+    {
+        $isOpen = $this->openId === $reservationId;
+        $this->close();
+        $this->openId = $isOpen ? null : $reservationId;
+    }
+
+    public function move(int $reservationId, ReservationService $reservationService): void
+    {
+        $this->moveReservation($reservationId, $this->moveTo, $reservationService);
     }
 
     public function cancel(int $reservationId, ReservationService $reservationService): void
     {
+        $this->close();
         $this->perform(fn () => $reservationService->cancel($reservationId), 'Reserva cancelada.');
     }
 
-    public function render(ShiftBoardService $shiftBoardService): View
+    private function close(): void
+    {
+        $this->reset('openId', 'moveTo', 'newPartySize', 'notice', 'problem');
+    }
+
+    public function render(ShiftBoardService $shiftBoardService, ReservationService $reservationService, TableHoldService $tableHoldService): View
     {
         $venue = Venue::query()->first();
         if (is_null($venue)) {
@@ -56,7 +84,9 @@ final class ReservationsView extends Component
             $this->date = $today;
         }
 
+        $nowSlot = SlotClock::slotAt(now()->getTimestamp());
         $rows = [];
+        $change = null;
         $counts = array_fill_keys(array_keys(self::GROUPS), 0);
         foreach ($shiftBoardService->reservations($this->date) as $row) {
             $counts[$row['group']]++;
@@ -66,6 +96,12 @@ final class ReservationsView extends Component
 
             // Quem está na mesa ou foi chamado está no salão agora, mesmo que o dia dele já tenha virado.
             $isOnFloor = in_array($row['group'], ['called', 'seated'], true) || ($this->date === $today && in_array($row['group'], ['arriving', 'late'], true));
+            $canCancel = in_array($row['group'], ['arriving', 'late'], true);
+            $canChange = $canCancel && $row['end_slot'] > $nowSlot;
+            if ($canChange && $row['id'] === $this->openId) {
+                $change = ['id' => $row['id'], 'partySize' => $row['party_size'], 'targets' => $this->moveTargets($row, $tableHoldService->tableIds($row['id']), $reservationService)];
+            }
+
             $rows[] = [
                 'id' => $row['id'],
                 'time' => $row['time_label'],
@@ -77,7 +113,8 @@ final class ReservationsView extends Component
                 'groupLabel' => self::GROUPS[$row['group']],
                 'pastNoShows' => $row['past_no_shows'],
                 'notes' => $row['notes'],
-                'canCancel' => in_array($row['group'], ['arriving', 'late'], true),
+                'canCancel' => $canCancel,
+                'canChange' => $canChange,
             ];
         }
 
@@ -94,6 +131,7 @@ final class ReservationsView extends Component
             'isToday' => $this->date === $today,
             'filters' => $filters,
             'rows' => $rows,
+            'change' => $change,
             'total' => array_sum($counts),
         ]);
     }

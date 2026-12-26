@@ -1,6 +1,6 @@
 @props(['affected', 'what', 'confirm'])
 <div class="grid gap-3 border border-brass p-3" role="alert">
-    <p><strong>{{ $what }} tem reserva marcada.</strong> Se sair de uso, as reservas continuam valendo até você mover cada uma.</p>
+    <p><strong>{{ $what }} tem reserva marcada.</strong> Se sair de uso, elas continuam valendo aqui. Para trocar a mesa de uma, abra o dia dela em Reservas e toque em Alterar.</p>
     <ul class="grid gap-2">
         @foreach ($affected as $reservation)
             <li wire:key="affected-{{ $reservation['id'] }}">

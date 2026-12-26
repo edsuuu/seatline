@@ -50,6 +50,35 @@ for (const [index, width] of Matrix.flowWidths.entries()) {
     });
 }
 
+for (const [index, width] of Matrix.flowWidths.entries()) {
+    test(`a reserva de outro dia muda de mesa e de tamanho só com o teclado, em ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: Matrix.heights[width] });
+        const date = ['2026-11-18', '2026-11-19'][index];
+        await Staff.enter(page, Scenarios.url('demo'), `/painel/reservas/nova?dia=${date}`, 'recepcao');
+        await page.locator('input[name=startSlot]').first().check();
+        await page.getByLabel('Nome', { exact: true }).fill(`Muda ${width}`);
+        await page.getByRole('button', { name: 'Criar reserva' }).click();
+        await expect(page.getByRole('heading', { name: `Reserva de Muda ${width} anotada` })).toBeVisible();
+
+        await page.goto(`${Scenarios.url('demo')}/painel/reservas?dia=${date}`);
+        const button = page.getByRole('button', { name: `Alterar a reserva de Muda ${width}` });
+        await button.press('Enter');
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        const panel = page.getByRole('group', { name: `Alterar a reserva de Muda ${width}` });
+
+        const target = panel.getByLabel('Mover para');
+        await target.selectOption({ index: 1 });
+        await target.press('Tab');
+        await page.keyboard.press('Enter');
+        await expect(page.getByText('Reserva movida para a mesa')).toBeVisible();
+
+        await panel.getByLabel('Número de pessoas').fill('1');
+        await page.keyboard.press('Enter');
+        await expect(page.getByText('Número de pessoas mudado.')).toBeVisible();
+        await expect(page.getByRole('row', { name: `Muda ${width}` }).first()).toContainText('1 pessoa');
+    });
+}
+
 test('o conflito de permanência aparece e a reserva muda de mesa', async ({ page }) => {
     await Staff.enter(page, base, '/painel', 'recepcao');
     const conflict = page.locator('[data-conflict]');

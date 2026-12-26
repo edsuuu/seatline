@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\ReservationStatus;
 use App\Livewire\Staff\ReservationForm;
 use App\Livewire\Staff\ReservationsView;
+use App\Models\DiningTable;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Services\Booking\ReservationService;
@@ -33,6 +34,48 @@ it('opens another day and falls back to today on a broken date', function (): vo
 
     Livewire::test(ReservationsView::class, ['date' => ''])->set('date', '2026-11-14')->assertSee(['sábado, 14 de novembro', 'Nenhuma reserva neste dia'])
         ->set('date', 'amanhã')->assertSet('date', '2026-11-13')->assertSee('20:00');
+});
+
+it('moves and resizes a reservation of another day from its own row', function (): void {
+    [$first, $second] = $this->openVenue(2);
+    DiningTable::query()->whereKey($first)->update(['max_seats' => 2]);
+    $this->travelTo($this->localTime('2026-11-09 17:00'));
+    $reservation = $this->reserve('20:00', tableIds: [$first]);
+    $view = Livewire::test(ReservationsView::class)->set('date', '2026-11-13')->assertSee('Alterar')->assertDontSee('Mover para');
+
+    $view->call('toggle', $reservation->id)->assertSee(['Mover para', 'Mesa 2, até 6 lugares'])->assertDontSee('Mesa 1, até 2 lugares');
+    $view->call('move', $reservation->id)->assertSee('Escolha para onde mover.');
+    $view->set('newPartySize', 5)->call('resize', $reservation->id)->assertSee('Mesa 1 recebe até 2 pessoas. Mova para uma maior.');
+    $view->set('moveTo', (string) $second)->call('move', $reservation->id)->assertSee('Reserva movida para a mesa 2.')->assertSet('moveTo', '');
+    $view->set('newPartySize', 5)->call('resize', $reservation->id)->assertSee(['Número de pessoas mudado.', '5 pessoas']);
+
+    expect($reservation->refresh()->only('party_size', 'table_label'))->toBe(['party_size' => 5, 'table_label' => '2'])
+        ->and(array_keys($this->heldSlots($reservation->id)))->toBe([$second]);
+
+    $view->call('toggle', $reservation->id)->assertDontSee('Mover para');
+});
+
+it('offers the change only to who is still to come', function (): void {
+    $tableIds = $this->openVenue(4);
+    $service = app(ReservationService::class);
+    [$seated, $late, $coming, $cancelled] = array_map(
+        fn (string $time, int $index): Reservation => $this->reserve($time, tableIds: [$tableIds[$index]]),
+        ['19:00', '19:00', '21:00', '21:00'],
+        [0, 1, 2, 3],
+    );
+    $service->cancel($cancelled->id);
+    $this->at('19:20');
+    $service->seat($seated->id);
+
+    $view = Livewire::test(ReservationsView::class);
+    $changeable = fn (): array => array_column(array_filter($view->viewData('rows'), fn (array $row): bool => $row['canChange']), 'id');
+    expect($changeable())->toBe([$late->id, $coming->id]);
+    $view->call('toggle', $seated->id)->assertDontSee('Mover para');
+
+    // A permanência das duas já acabou: mover não faz mais sentido, cancelar ainda sim.
+    $this->travelTo($this->localTime('2026-11-14 17:00'));
+    $view->set('date', '2026-11-13');
+    expect($changeable())->toBe([]);
 });
 
 it('links to the table a group of the night before is still using', function (): void {

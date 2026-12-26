@@ -77,6 +77,16 @@ final class DiningTable extends Model
     }
 
     /**
+     * Uma mesa ou uma junção como a tela manda: ids separados por vírgula. O que não for isso vira nenhuma.
+     *
+     * @return list<int>
+     */
+    public static function idsFrom(string $value): array
+    {
+        return preg_match('/^\d{1,9}(,\d{1,9}){0,3}$/', $value) === 1 ? array_map(intval(...), explode(',', $value)) : [];
+    }
+
+    /**
      * @return BelongsTo<Reservation, $this>
      */
     public function seatedReservation(): BelongsTo
