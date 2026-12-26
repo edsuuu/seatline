@@ -89,3 +89,14 @@ Divergências que ficam para quem executa conferir, sem mudar regra por conta pr
 ## Etapa final (26/12/2026)
 
 As decisões da página, do repositório e da revisão estão em `docs/decisions/T8.md`; o laudo, em `docs/revisao.md`. Ao contrário do que esta página supunha, o repositório está público desde 25/12/2026: a escolha de manter assim ou fechar é do dono.
+
+## Correções da revisão de fora (26/12/2026)
+
+- **O salão mostra quem está nele, não só o dia de serviço.** `ShiftBoardService::board()` traz as reservas do dia mais as que têm mesa tomada ou o quarto de agora, de qualquer dia. A lista de Reservas continua só com o dia pedido; nela, o grupo ainda na mesa leva à mesa mesmo quando o dia já virou.
+- **Sentar recusa só reserva de dia futuro.** A revisão pedia dispensar a conferência de dia para a chamada da fila. A recusa existe para não sentar hoje a reserva de amanhã, então passou a comparar "depois de hoje". Vale para a chamada e para a reserva atrasada da noite que acabou de fechar, que o salão agora mostra com o botão Sentar. O limite continua sendo o fim da permanência.
+- **Chamada vale até a tolerância acabar.** A fila do painel, a contagem da porta e a posição usam a mesma regra (`WaitlistEntry::inLine`), sem filtro de dia para quem foi chamado. O aviso de quem não veio também deixou de olhar o dia: valem os últimos 10 minutos. A estimativa também conta a mesa dessa chamada.
+- **Atraso longo em horas.** Mesa esquecida aberta mostra "+18h31", não "+1111 min".
+- **Botões de andar pela planta.** Opções: na linha "Na porta" ou numa faixa embaixo da planta. Na linha não cabem em 320 px ao lado da contagem. Ficou a faixa, que some com a gaveta ou a ficha aberta. A página do projeto tinha o mesmo defeito e recebeu a mesma faixa.
+- **CI na `main` e em PR.** Repositório público não gasta minutos. Se o dono fechar o repositório, `docs/owner-steps.md` diz o que tirar.
+- **Visibilidade do repositório.** Nada mudou: é decisão do dono.
+- **Nenhuma migration nova.**

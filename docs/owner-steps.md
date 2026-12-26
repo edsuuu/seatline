@@ -16,7 +16,7 @@ O pedido falava em repositório privado por enquanto, mas o GitHub registra que 
 6. Em Settings, Code security, ligue **Private vulnerability reporting**. `SECURITY.md` e o código de conduta apontam para lá.
 7. Crie as issues de `docs/first-issues.md`.
 
-O `ci.yml` roda em push da `work/build` e à mão. Para rodar em todo PR, acrescente `pull_request` ao gatilho; com o repositório privado, isso gasta minutos.
+O `ci.yml` roda em push da `work/build` e da `main`, em todo PR e à mão, menos quando só `docs/` mudou. Se o repositório for fechado, isso gasta minutos da conta: para gastar menos, tire `pull_request` do gatilho.
 
 ## 3. E-mail de verdade
 

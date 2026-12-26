@@ -2,6 +2,8 @@
 
 Laudo da etapa 5, em 26/12/2026, sobre o commit `d108100` da `work/build`. Comandos, saídas e a tabela dos 50 critérios estão em `docs/validacao.md`.
 
+**Atualização, 26/12/2026.** Uma revisão de fora reprovou o commit `34b2f91`: mesa com grupo sentado sumia do salão depois do fechamento, e nenhuma tela a liberava. Foi corrigido até o commit `b5c4681`, junto com a chamada da fila que atravessa o fechamento, os botões por cima da planta no celular e o gatilho do CI. O motivo de cada escolha está em `docs/decisoes.md`.
+
 **Veredito: pronto para publicar.** Os 50 critérios passam e nada bloqueia. Publicar, ligar o Pages e testar num celular de verdade ficam com o dono: `docs/owner-steps.md`.
 
 Quem revisou não escreveu o produto, que é das etapas 1 a 4. A página e o repositório foram feitos nesta mesma etapa, então o olhar de fora sobre eles ainda falta.
@@ -35,7 +37,7 @@ Nada.
 
 ## Tela ao lado da ficha
 
-Ficha `seatline` do documento de desenho do programa. Os prints são do run 51922198872.
+Ficha `seatline` do documento de desenho do programa. Os prints são do run 51922198872; os de 320 e 375 px do salão e da página, do run 51926473499.
 
 | Item da ficha | Produto | Página | Prints |
 |---|---|---|---|
@@ -66,9 +68,10 @@ Ficha `seatline` do documento de desenho do programa. Os prints são do run 5192
 
 Nada disto bloqueia.
 
-- Em 375 px, com um aviso no alto e a gaveta aberta, sobra uma faixa estreita da planta, e os botões de direção cobrem parte dela.
+- Em 375 px, com um aviso no alto e a gaveta ou a ficha da mesa aberta, sobra uma faixa estreita da planta.
+- Quem ainda esperava na fila quando a casa fecha some do painel, mas a página dele continua dizendo que espera. Encerrar essas entradas é regra nova: decisão do dono.
 - No computador, a reserva e a fila com a casa fechada deixam muita área vazia embaixo.
 - Na página do projeto, o botão de tema diz sempre "Tema claro", ligado ou não. No produto o texto muda.
 - O campo de data segue o idioma do navegador. Num navegador em inglês, aparece mês antes do dia; por isso alguns prints mostram 11/13/2026.
-- O Livewire às vezes deixa no console do Firefox o aviso de uma consulta cancelada. Não muda nada na tela.
+- O Livewire às vezes deixa no console do Firefox e do WebKit o aviso de uma consulta cancelada. Não muda nada na tela.
 - O repositório está público, e o pedido dizia privado por enquanto. A decisão é do dono.
