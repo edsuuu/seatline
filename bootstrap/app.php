@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withCommands([__DIR__.'/../app/Console'])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        $middleware->authenticateSessions();
         $middleware->encryptCookies(except: ['theme']);
         $middleware->redirectGuestsTo(fn (): string => route('staff.login'));
         $middleware->redirectUsersTo(fn (): string => route('staff.floor'));

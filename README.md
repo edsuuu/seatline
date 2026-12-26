@@ -70,7 +70,7 @@ php artisan seatline:install
 
 O gerente entra em `/painel` e, nesta ordem, abre o menu da casa, desenha as mesas em **Editar a planta** e cria os turnos em **Ajustes da casa**. Antes disso, `/reservar` diz que a casa ainda não abriu reservas. O código da fila para imprimir está em **Cartaz da porta**.
 
-Outros acessos, senha esquecida e troca de papel: `php artisan seatline:user`.
+Outros acessos, senha esquecida e troca de papel: `php artisan seatline:user`. Trocar a senha encerra as sessões abertas daquele acesso: na próxima ação, a tela volta para a entrada.
 
 ### Agendador
 

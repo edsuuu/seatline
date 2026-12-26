@@ -10,7 +10,10 @@ use App\Models\Reservation;
 use App\Models\User;
 use App\Services\Booking\BookingData;
 use App\Services\Booking\ReservationService;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
+use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Tests\TestCase;
 
 it('asks for a login before showing the floor', function (): void {
@@ -60,7 +63,7 @@ it('opens the floor plan editor only to managers', function (): void {
     $this->actingAs($host)->get('/painel')->assertOk()->assertDontSee('Editar a planta');
     Livewire::actingAs($host)->test(FloorEditor::class)->assertForbidden();
 
-    $this->actingAs(User::factory()->create(['role' => 'manager']))->get('/painel/planta')->assertOk()->assertSee('Nova mesa');
+    $this->flushSession()->actingAs(User::factory()->create(['role' => 'manager']))->get('/painel/planta')->assertOk()->assertSee('Nova mesa');
 });
 
 it('refuses an open editor once the manager loses the role', function (): void {
@@ -73,6 +76,35 @@ it('refuses an open editor once the manager loses the role', function (): void {
     $editor->call('moveTable', $tableId, 500, 500)->assertForbidden();
     expect(DiningTable::query()->findOrFail($tableId)->x)->toBe(0);
 });
+
+it('ends the open sessions when the password changes, on pages and on Livewire calls', function (string $kind): void {
+    $this->openVenue();
+    $user = User::factory()->create(['password' => 'uma senha de teste']);
+    Auth::login($user);
+    $page = $this->get('/painel')->assertOk();
+    preg_match('/wire:snapshot="([^"]+)"/', (string) $page->getContent(), $found);
+    $ask = function () use ($kind, $found): TestResponse {
+        Auth::forgetGuards();
+
+        return $kind === 'page' ? $this->get('/painel') : $this->postJson(
+            app(HandleRequests::class)->getUpdateUri(),
+            ['components' => [['snapshot' => html_entity_decode($found[1]), 'updates' => [], 'calls' => [['method' => 'toggleDoor', 'params' => [], 'metadata' => []]]]]],
+            ['X-Livewire' => '1', 'Accept' => '*/*'],
+        );
+    };
+    $ask()->assertOk();
+
+    $this->artisan('seatline:user')
+        ->expectsQuestion('E-mail', $user->email)
+        ->expectsQuestion('Nome', $user->name)
+        ->expectsQuestion('Papel', $user->role)
+        ->expectsQuestion('Senha (mínimo de 12 caracteres)', 'outra senha de teste')
+        ->expectsQuestion('Repita a senha', 'outra senha de teste')
+        ->assertSuccessful();
+
+    $ask()->assertRedirect('/painel/entrar');
+    $this->assertGuest();
+})->with(['page', 'livewire']);
 
 it('leaves the panel', function (): void {
     $this->actingAs(User::factory()->create())->post('/painel/sair')->assertRedirect('/painel/entrar');
