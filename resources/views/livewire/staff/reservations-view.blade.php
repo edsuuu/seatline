@@ -52,7 +52,7 @@
                             <th scope="col" class="hidden lg:table-cell">Pessoas</th>
                             <th scope="col" class="hidden lg:table-cell">Mesa</th>
                             <th scope="col" class="hidden lg:table-cell">Estado</th>
-                            <th scope="col" class="w-25 text-right md:w-56"><span class="sr-only">Ações</span></th>
+                            <th scope="col" class="w-26 text-right md:w-56"><span class="sr-only">Ações</span></th>
                         </tr>
                     </thead>
                     <tbody>
