@@ -33,9 +33,32 @@ final readonly class SlotClock
         return (int) ceil($minutes * 60 / self::SLOT_SECONDS);
     }
 
+    /**
+     * Na noite em que o relógio volta, a mesma hora acontece duas vezes. As duas levam a diferença escrita.
+     */
     public function timeLabel(int $slot): string
     {
-        return $this->local($slot * self::SLOT_SECONDS)->format('H:i');
+        $instant = $slot * self::SLOT_SECONDS;
+        $label = $this->local($instant)->format('H:i');
+
+        foreach ($this->timezone->getTransitions($instant - 7200, $instant + 7200) ?: [] as $index => $transition) {
+            if ($index === 0) {
+                $offset = $transition['offset'];
+
+                continue;
+            }
+
+            $repeated = ($offset ?? 0) - $transition['offset'];
+            $offset = $transition['offset'];
+            if ($instant >= $transition['ts'] - $repeated && $instant < $transition['ts']) {
+                return "{$label} (antes de o relógio voltar)";
+            }
+            if ($instant >= $transition['ts'] && $instant < $transition['ts'] + $repeated) {
+                return "{$label} (depois de o relógio voltar)";
+            }
+        }
+
+        return $label;
     }
 
     public function localDate(int $timestamp): string
@@ -46,6 +69,11 @@ final readonly class SlotClock
     public function dateAfter(string $date, int $days): string
     {
         return $this->midnight($date)->modify("{$days} days")->format('Y-m-d');
+    }
+
+    public function startOfDay(string $date): int
+    {
+        return $this->midnight($date)->getTimestamp();
     }
 
     /**
