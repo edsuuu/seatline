@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property int $max_active_per_contact
  * @property int $retention_days
  * @property int|null $last_tick_at
+ * @property list<array{label: string, x: int, y: int, width: int, height: int}>|null $fixtures
  * @property int $stay_minutes_small
  * @property int $stay_minutes_medium
  * @property int $stay_minutes_large
@@ -64,6 +65,11 @@ final class Venue extends Model
     public function stayMinutes(): array
     {
         return [$this->stay_minutes_small, $this->stay_minutes_medium, $this->stay_minutes_large, $this->stay_minutes_xlarge];
+    }
+
+    public function phoneLink(): string
+    {
+        return 'tel:'.preg_replace('/[^0-9+]/', '', (string) $this->phone);
     }
 
     /**

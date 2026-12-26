@@ -123,6 +123,26 @@ final class BookingException extends RuntimeException
         return new self('O fim do bloqueio não pode ser antes do começo.');
     }
 
+    public static function tableLabelTaken(string $label): self
+    {
+        return new self("Já existe a mesa {$label}. Dê outro nome.");
+    }
+
+    public static function tableInUse(): self
+    {
+        return new self('Esta mesa tem reserva, grupo sentado ou junção. Tire de uso em vez de apagar.');
+    }
+
+    public static function joinSize(int $maximum): self
+    {
+        return new self("Escolha de 2 a {$maximum} mesas para juntar.");
+    }
+
+    public static function floorChanged(): self
+    {
+        return new self('A planta mudou enquanto a tela estava aberta. Confira e tente de novo.');
+    }
+
     public static function failed(): self
     {
         return new self('Não foi possível salvar agora. Tente de novo em instantes.');

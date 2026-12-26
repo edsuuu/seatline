@@ -23,7 +23,9 @@ final class User extends Authenticatable
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password'];
+
+    protected $rememberTokenName = '';
 
     /**
      * @return array<string, string>

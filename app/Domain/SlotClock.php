@@ -33,12 +33,16 @@ final readonly class SlotClock
         return (int) ceil($minutes * 60 / self::SLOT_SECONDS);
     }
 
+    public function timeLabel(int $slot): string
+    {
+        return $this->instantLabel($slot * self::SLOT_SECONDS);
+    }
+
     /**
      * Na noite em que o relógio volta, a mesma hora acontece duas vezes. As duas levam a diferença escrita.
      */
-    public function timeLabel(int $slot): string
+    public function instantLabel(int $instant): string
     {
-        $instant = $slot * self::SLOT_SECONDS;
         $label = $this->local($instant)->format('H:i');
 
         foreach ($this->timezone->getTransitions($instant - 7200, $instant + 7200) ?: [] as $index => $transition) {

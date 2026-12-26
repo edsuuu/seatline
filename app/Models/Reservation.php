@@ -56,6 +56,11 @@ final class Reservation extends Model
         return $contact === '' ? null : hash_hmac('sha256', $contact, (string) config('app.key'));
     }
 
+    public static function partyLabel(int $partySize): string
+    {
+        return $partySize === 1 ? '1 pessoa' : "{$partySize} pessoas";
+    }
+
     /**
      * @return array<string, string>
      */
