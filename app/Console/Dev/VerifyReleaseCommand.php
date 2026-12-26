@@ -180,7 +180,7 @@ final class VerifyReleaseCommand extends Command
      */
     private function media(): array
     {
-        preg_match_all('/(?:src|href|poster)="([^"#:]+)"/', File::get(base_path('site/index.html')), $found);
+        preg_match_all('/(?:src|srcset|href|poster)="([^"#:]+)"/', File::get(base_path('site/index.html')), $found);
         $kept = array_map(fn ($file): string => 'media/'.$file->getRelativePathname(), File::allFiles(base_path('site/media')));
 
         $problems = [];

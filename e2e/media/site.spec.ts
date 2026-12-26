@@ -28,7 +28,13 @@ test('prints da página do projeto e do README', async ({ page, browser }) => {
     await page.goto(`${base}/painel/relatorio`);
     await shoot(page, 'report');
 
-    const client = await (await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })).newPage();
+    const phone = { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' };
+    const manager = await (await browser.newContext({ ...phone, storageState: await page.context().storageState() })).newPage();
+    await manager.goto(`${base}/painel/relatorio`);
+    await shoot(manager, 'report-phone');
+    await manager.context().close();
+
+    const client = await (await browser.newContext(phone)).newPage();
 
     const choose = async (): Promise<void> => {
         await client.getByRole('radio', { name: '4 pessoas', exact: true }).check();

@@ -1,6 +1,6 @@
 <x-guest-layout title="Componentes">
     <div class="grid gap-12">
-        <h1 class="text-menu">Componentes do Seatline</h1>
+        <h1 class="text-menu">Peças do Seatline</h1>
         <section class="grid gap-4">
             <h2>Cores</h2>
             <ul class="grid grid-cols-2 gap-4 md:grid-cols-4">

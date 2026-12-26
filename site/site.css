@@ -39,7 +39,7 @@
 }
 
 html {
-    /* No tamanho óptico automático, o traço fino da Bodoni some: 4 parece 1. Fica o desenho de texto em todos os corpos. */
+    /* No tamanho óptico automático, o traço fino da Bodoni some: 4 parece 1. O atalho `font` desfaz isto, então não é usado. */
     font-optical-sizing: none;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
@@ -49,7 +49,9 @@ body {
     margin: 0;
     background: var(--ground);
     color: var(--ink);
-    font: 1.125rem/1.55 system-ui, sans-serif;
+    font-family: system-ui, sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.55;
 }
 
 h1,
@@ -437,7 +439,10 @@ symbol,
 }
 
 .queue .position {
-    font: 600 1.375rem/1.1 var(--title);
+    font-family: var(--title);
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.1;
 }
 
 .queue div > * {
@@ -571,6 +576,10 @@ symbol,
     border: 1.5px solid var(--brass);
     border-radius: 4px;
     background: var(--ground);
+}
+
+.table-top picture {
+    display: contents;
 }
 
 .table-top img,
@@ -713,7 +722,10 @@ tbody th {
 }
 
 tbody td:last-child {
-    font: 600 1.75rem/1 var(--title);
+    font-family: var(--title);
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1;
 }
 
 /* O fechamento repete a dobra, com a casa vazia. */
@@ -761,7 +773,10 @@ dl div:first-child {
 
 dd {
     flex: none;
-    font: 600 1.75rem/1 var(--title);
+    font-family: var(--title);
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1;
 }
 
 .button {

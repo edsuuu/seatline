@@ -29,3 +29,10 @@ it('shows in the static page the same night that was recorded', function (): voi
     ['reservations' => $reservations, 'no_shows' => $noShows, 'calls' => $calls, 'call_no_shows' => $callNoShows, 'quoted_waits' => $waits, 'quoted_waits_inside' => $inside] = $night['report'];
     expect($numbers[1])->toBe([(string) $reservations, (string) $noShows, (string) $calls, (string) $callNoShows, "{$inside} de {$waits}"]);
 });
+
+// O atalho `font` devolve o tamanho óptico para automático, e o 4 da Bodoni passa a parecer 1.
+it('never resets the optical size of the title font', function (): void {
+    expect((string) file_get_contents(base_path('site/site.css')))
+        ->toContain('font-optical-sizing: none;')
+        ->not->toMatch('/[\s;{]font:/');
+});

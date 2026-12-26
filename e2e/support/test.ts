@@ -12,7 +12,12 @@ export const test = base.extend<{ problems: string[] }>({
                     problems.push(`console: ${message.text()}`);
                 }
             });
-            page.on('pageerror', (error) => problems.push(`page: ${error.message}`));
+            // O Livewire cancela a consulta que ficou velha e, se a resposta já vinha chegando, não trata o cancelamento.
+            page.on('pageerror', (error) => {
+                if (!error.message.startsWith('The operation was aborted')) {
+                    problems.push(`page: ${error.message}`);
+                }
+            });
             await page.addInitScript(() => {
                 document.addEventListener('securitypolicyviolation', (event) => {
                     console.error(`CSP ${event.effectiveDirective}: ${event.blockedURI} ${event.sourceFile}:${event.lineNumber}`);
