@@ -157,6 +157,7 @@ final class DoorQueue extends Component
         $entries = WaitlistEntry::query()
             ->where('business_date', $businessDate)
             ->where('status', WaitlistStatus::NoShow)
+            ->whereNotNull('reservation_id')
             ->where('closed_at', '>=', now()->getTimestamp() - self::MISSED_CALL_MINUTES * 60)
             ->orderByDesc('closed_at')
             ->limit(2)

@@ -36,7 +36,7 @@
                     <li class="grid gap-2 border-b border-line pb-3" wire:key="called-{{ $place['id'] }}">
                         <x-waitlist.place :place="$place">
                             <span class="flex items-center gap-2 text-note font-semibold">
-                                <x-icon.bell-ring />Mesa {{ $place['tableLabel'] }}, {{ $place['callMinutes'] === 0 ? 'tempo esgotado' : 'faltam '.$place['callMinutes'].' min' }}
+                                <x-icon.bell-ring />Mesa {{ $place['tableLabel'] }}, {{ $place['callMinutes'] === 0 ? 'tempo esgotado' : 'tolerância de mais '.$place['callMinutes'].' min' }}
                             </span>
                         </x-waitlist.place>
                         @if ($place['isOpen'])
@@ -57,7 +57,7 @@
             @foreach ($waiting as $place)
                 <li class="border-b border-line" wire:key="place-{{ $place['id'] }}">
                     <x-waitlist.place :place="$place">
-                        <span class="block text-note">{{ is_null($place['range']) ? 'Sem estimativa agora' : 'Faltam de '.$place['range'] }}</span>
+                        <span class="block text-note">{{ is_null($place['range']) ? 'Sem estimativa agora' : 'Espera de '.$place['range'] }}</span>
                     </x-waitlist.place>
                     @if (! is_null($place['suggestion']) && ! $place['isOpen'])
                         <button type="button" class="button mb-3 w-full" wire:click="callGroup({{ $place['id'] }}, '{{ $place['suggestion']['tableIds'] }}')" wire:loading.attr="disabled" aria-label="Chamar {{ $place['name'] }} para a mesa {{ $place['suggestion']['label'] }}">Chamar para a mesa {{ $place['suggestion']['label'] }}</button>

@@ -56,7 +56,7 @@ it('takes a group in, shows its code and calls, seats or removes it', function (
     $queue->assertSee($entry->address());
 
     $queue->call('callToChosen')->assertSee('Escolha a mesa.');
-    $queue->set('callTo', (string) $tableId)->call('callToChosen')->assertSee('Grupo chamado.')->assertSee('faltam 10 min');
+    $queue->set('callTo', (string) $tableId)->call('callToChosen')->assertSee('Grupo chamado.')->assertSee('tolerância de mais 10 min');
     $queue->call('seatGroup', $entry->id)->assertSee('Grupo na mesa.');
     expect($entry->refresh()->status)->toBe(WaitlistStatus::Seated);
 
