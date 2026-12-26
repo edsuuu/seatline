@@ -1,6 +1,6 @@
 # Validação
 
-Os 50 critérios de `docs/objetivo.md`, com o que prova cada um. Conferido em 26/12/2026, na branch `work/build`, commit `ca7cab3`; depois dele só mudou `docs/`. Resultado: 50 passam, nenhum bloqueia. O que não foi testado está escrito na linha do critério e no fim da página. O laudo está em `docs/revisao.md`.
+Os 50 critérios de `docs/objetivo.md`, com o que prova cada um. Conferido em 26/12/2026, na branch `work/build`, commit `ca7cab3`; depois dele só mudaram `docs/` e o teste `e2e/site.spec.ts`. A `main` (`8294c1d`) passou nos nove jobs do CI, execução [51934431709](https://github.com/edsuuu/seatline/actions/runs/51934431709). Resultado: 50 passam, nenhum bloqueia. O que não foi testado está escrito na linha do critério e no fim da página. O laudo está em `docs/revisao.md`.
 
 O roteiro para marcar à mão está em `docs/test-checklist.html`.
 
@@ -126,13 +126,13 @@ Também havia erro nos testes: o cancelamento de consulta do Livewire, já toler
 
 Nos testes que falham, o WebKit acusa ainda um estilo inline. Ele vem do print que o Playwright tira na falha: aparece uma vez em cada teste que falhou e em nenhum que passou.
 
-No run 51929570406 o Firefox também estourou o tempo em `site.spec.ts`, "nenhum pedido sai para outro domínio", esperando a rede parar. Passou no run seguinte sem mudança na página nem no teste: é uma falha intermitente, de causa não investigada.
+No run 51929570406 o Firefox também estourou o tempo em `site.spec.ts`, "nenhum pedido sai para outro domínio", esperando a rede parar. Passou no run seguinte sem mudança na página nem no teste. Depois o teste deixou de esperar a rede parar, porque no Firefox o vídeo pode seguir baixando (`7be408a`, `5d2de18`), e o Firefox passou na execução [51934431709](https://github.com/edsuuu/seatline/actions/runs/51934431709). A falha era intermitente: uma execução verde não prova que ela acabou.
 
 ## Não testado
 
 - **Troca de senha num navegador.** Provada por pedidos HTTP e por chamadas do Livewire no Pest, não com uma tela aberta.
 - **WhatsApp e SMS.** Estão fora da v1 e dependem de conta e credencial do dono.
-- **Página publicada.** O `pages.yml` não rodou: só tem gatilho na `main`.
+- **Página publicada, num navegador.** O `pages.yml` passou na execução [51934431728](https://github.com/edsuuu/seatline/actions/runs/51934431728), e o endereço responde 200 com o mesmo HTML da `main`. A suíte abre a página pelos arquivos do repositório, não pelo endereço público.
 - **Celular físico.** Toque, câmera e leitor de tela de um aparelho de verdade. O QR foi lido uma vez pelo leitor do macOS, a partir do desenho que a página usa.
 - **E-mail real.** Nenhum aviso saiu por um servidor de e-mail de verdade.
 - **Estimativa com dados de uma casa real.** As noites do teste são simuladas.
