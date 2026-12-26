@@ -1,56 +1,133 @@
-<div wire:poll.5s>
-    @if (is_null($venueName))
-        <h1>Salão</h1>
-        <p>A casa ainda não foi criada. Rode <code>php artisan seatline:install</code>.</p>
+<div class="floor" wire:poll.5s x-data="nightClock">
+    @if (! $isInstalled)
+        <div class="grid content-start gap-3 p-6">
+            <h1>Salão</h1>
+            <p>A casa ainda não foi criada. Rode <code>php artisan seatline:install</code>.</p>
+        </div>
     @else
-        <h1>{{ $venueName }}, {{ $nowLabel }}</h1>
+        <div class="stage">
+            <h1 class="sr-only">Salão</h1>
+            <div class="grid max-h-1/2 shrink-0 gap-2 overflow-y-auto has-[.notice]:p-3 lg:has-[.notice]:p-4">
+                <x-ui.outcome :notice="$notice" :problem="$problem" />
+                @if (! is_null($stoppedSince))
+                    <x-ui.notice wire:key="stopped">
+                        <strong>O relógio do sistema {{ $stoppedSince }}.</strong>
+                        Faltas, chamadas e avisos não andam sozinhos até ele voltar.
+                    </x-ui.notice>
+                @endif
+                @foreach ($conflicts as $conflict)
+                    <x-ui.notice wire:key="conflict-{{ $conflict['reservationId'] }}" data-conflict>
+                        <p>
+                            <strong>Mesa {{ $conflict['tableLabel'] }}:</strong>
+                            {{ $conflict['seatedName'] }} passou do previsto, e {{ $conflict['comingName'] }} chega às {{ $conflict['comingTime'] }} ({{ $conflict['party'] }}).
+                        </p>
+                        @if (empty($conflict['units']))
+                            <p>Nenhuma mesa livre serve para esse grupo.</p>
+                        @else
+                            <div class="mt-2 flex flex-wrap items-center gap-2">
+                                <span>Mover a reserva para</span>
+                                @foreach ($conflict['units'] as $unit)
+                                    <button type="button" class="button" wire:key="conflict-{{ $conflict['reservationId'] }}-{{ $unit['tableIds'] }}" wire:click="move({{ $conflict['reservationId'] }}, '{{ $unit['tableIds'] }}')" aria-label="Mover a reserva de {{ $conflict['comingName'] }} para a mesa {{ $unit['label'] }}">Mesa {{ $unit['label'] }}</button>
+                                @endforeach
+                            </div>
+                        @endif
+                    </x-ui.notice>
+                @endforeach
+            </div>
 
-        <div aria-live="polite">
-            @if ($notice !== '') <p class="notice">{{ $notice }}</p> @endif
-            @if ($problem !== '') <p class="problem">{{ $problem }}</p> @endif
+            <div class="stage-area">
+                @if (empty($tables))
+                    <div class="grid max-w-prose content-start justify-items-start gap-4 p-6">
+                        <h2>O salão ainda não tem mesas</h2>
+                        @can('manage-venue')
+                            <p>Ponha as mesas na planta para começar a receber reservas.</p>
+                            <a class="button button-primary" href="{{ route('staff.floor.edit') }}">Montar a planta</a>
+                        @else
+                            <p>Peça a um gerente para montar a planta.</p>
+                        @endcan
+                    </div>
+                @else
+                    <div class="plan-scroll" data-plan-scroll tabindex="-1">
+                        <x-floor.plan :plan="$plan" label="Planta do salão. As setas andam de mesa em mesa." x-ref="plan" x-on:click="open" x-on:keydown="walk">
+                            @foreach ($fixtures as $index => $fixture)
+                                <g class="fixture" wire:key="fixture-{{ $index }}" transform="translate({{ $fixture['x'] }} {{ $fixture['y'] }})">
+                                    <x-floor.fixture :fixture="$fixture" />
+                                </g>
+                            @endforeach
+                            @foreach ($joins as $join)
+                                <line
+                                    class="join"
+                                    wire:key="join-{{ $join['reservationId'] }}-{{ $join['to'] }}"
+                                    data-reservation-id="{{ $join['reservationId'] }}" data-from="{{ $join['from'] }}" data-to="{{ $join['to'] }}"
+                                    data-live="{{ $join['isVisible'] ? 'yes' : 'no' }}"
+                                    @if (! $join['isVisible']) data-hidden @endif
+                                    x1="{{ $join['x1'] }}" y1="{{ $join['y1'] }}" x2="{{ $join['x2'] }}" y2="{{ $join['y2'] }}"
+                                />
+                            @endforeach
+                            @foreach ($tables as $table)
+                                <x-floor.table
+                                    :table="$table"
+                                    wire:key="table-{{ $table['id'] }}"
+                                    data-name="{{ $table['name'] }}"
+                                    data-holds="{{ $table['holdsJson'] }}"
+                                    data-live-state="{{ $table['state'] }}"
+                                    data-live-sign="{{ $table['sign'] }}"
+                                    data-live-words="{{ $table['words'] }}"
+                                    data-out-of-use="{{ $table['isOutOfUse'] ? 'yes' : 'no' }}"
+                                />
+                            @endforeach
+                        </x-floor.plan>
+                    </div>
+                    <div class="absolute right-2 bottom-2 flex gap-1 md:hidden" role="group" aria-label="Andar pela planta">
+                        <button type="button" class="button bg-ground p-0 min-w-11" data-x="-1" data-y="0" x-on:click="pan" aria-label="Andar para a esquerda"><x-icon.arrow-left /></button>
+                        <button type="button" class="button bg-ground p-0 min-w-11" data-x="0" data-y="-1" x-on:click="pan" aria-label="Andar para cima"><x-icon.arrow-up /></button>
+                        <button type="button" class="button bg-ground p-0 min-w-11" data-x="0" data-y="1" x-on:click="pan" aria-label="Andar para baixo"><x-icon.arrow-down /></button>
+                        <button type="button" class="button bg-ground p-0 min-w-11" data-x="1" data-y="0" x-on:click="pan" aria-label="Andar para a direita"><x-icon.arrow-right /></button>
+                    </div>
+                @endif
+            </div>
         </div>
 
-        <h2>Mesas</h2>
-        @if (empty($tables))
-            <p>Nenhuma mesa cadastrada.</p>
+        @if (is_null($card))
+            <aside class="door" wire:key="door" aria-label="Na porta">
+                <button type="button" class="flex min-h-11 w-full items-center justify-between gap-3 text-left lg:hidden" wire:click="toggleDoor" aria-expanded="{{ $isDoorOpen ? 'true' : 'false' }}" aria-controls="door-list">
+                    <span class="font-title text-title font-semibold">Na porta</span>
+                    <span class="text-note">{{ $arrivalsLabel }}</span>
+                </button>
+                <div id="door-list" @class(['gap-6 pb-4 lg:grid lg:pb-0', 'grid' => $isDoorOpen, 'hidden' => ! $isDoorOpen])>
+                    <h2 class="hidden text-menu lg:block">Na porta</h2>
+                    <section class="grid gap-2">
+                        <h3>Chegam na próxima hora</h3>
+                        @if (empty($arrivals)) <p class="text-ink-soft">Nenhuma reserva até lá.</p> @endif
+                        <ul>
+                            @foreach ($arrivals as $arrival)
+                                <li class="border-b border-line" wire:key="arrival-{{ $arrival['id'] }}">
+                                    <button type="button" class="grid w-full grid-cols-[3.5rem_minmax(0,1fr)] gap-x-2 py-2.5 text-left hover:underline" wire:click="select({{ (int) $arrival['tableId'] }})">
+                                        <span class="font-semibold tabular-nums">{{ $arrival['time'] }}</span>
+                                        <span class="min-w-0">
+                                            <span class="block font-semibold wrap-anywhere">{{ $arrival['name'] }}</span>
+                                            <span class="block text-note text-ink-soft">{{ $arrival['party'] }}, mesa {{ $arrival['tableLabel'] }}</span>
+                                            @if ($arrival['isLate']) <span class="flex items-center gap-2 text-note font-semibold"><x-icon.clock-alert />Atrasada</span> @endif
+                                        </span>
+                                    </button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                    <section class="grid gap-2" aria-label="Fila de espera">
+                        <h3>Fila de espera</h3>
+                        <p class="text-ink-soft">{{ $waitingLabel }}</p>
+                    </section>
+                </div>
+            </aside>
+        @else
+            <x-floor.card :card="$card" />
         @endif
-        <ul class="tables">
-            @foreach ($tables as $table)
-                <li wire:key="table-{{ $table['id'] }}" data-table="{{ $table['label'] }}">
-                    <strong>Mesa {{ $table['label'] }}</strong>
-                    <span>{{ $table['seats'] }} lugares</span>
-                    <span>
-                        @if (! $table['isActive'])
-                            fora de uso
-                        @elseif (! is_null($table['seatedMinutes']))
-                            ocupada há {{ $table['seatedMinutes'] }} min
-                        @elseif (! is_null($table['nextTime']))
-                            reservada às {{ $table['nextTime'] }}
-                        @else
-                            livre
-                        @endif
-                    </span>
-                </li>
-            @endforeach
-        </ul>
 
-        <h2>Reservas de hoje</h2>
-        @if (empty($reservations))
-            <p>Nenhuma reserva para hoje.</p>
+        @if (is_null($clock))
+            <p class="night-clock py-4">A casa não abre hoje, então o relógio da noite não tem horas para mostrar.</p>
+        @else
+            <x-floor.clock :clock="$clock" />
         @endif
-        <ul class="reservations">
-            @foreach ($reservations as $reservation)
-                <li wire:key="reservation-{{ $reservation['id'] }}">
-                    <span>{{ $reservation['timeLabel'] }} · {{ $reservation['guestName'] }} · {{ $reservation['partySize'] }} pessoas · mesa {{ $reservation['tableLabel'] }}</span>
-                    @if ($reservation['isSeated'])
-                        <button type="button" wire:click="release({{ $reservation['id'] }})" aria-label="Liberar a mesa de {{ $reservation['guestName'] }}">Liberar</button>
-                    @else
-                        <button type="button" wire:click="seat({{ $reservation['id'] }})" aria-label="Sentar {{ $reservation['guestName'] }}">Sentar</button>
-                    @endif
-                </li>
-            @endforeach
-        </ul>
     @endif
-
-    <button type="button" wire:click="logout">Sair</button>
 </div>

@@ -1,1 +1,1 @@
-<x-layout title="Reservar"><livewire:booking.form /></x-layout>
+<x-guest-layout title="Reservar"><livewire:booking.form /></x-guest-layout>

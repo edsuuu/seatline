@@ -1,5 +1,7 @@
-import tableDrag from './table-drag.js';
+import floorEditor from './floor-editor.js';
+import nightClock from './night-clock.js';
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('tableDrag', tableDrag);
+    window.Alpine.data('floorEditor', floorEditor);
+    window.Alpine.data('nightClock', nightClock);
 });

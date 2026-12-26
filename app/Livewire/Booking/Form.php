@@ -5,33 +5,28 @@ declare(strict_types=1);
 namespace App\Livewire\Booking;
 
 use App\Exceptions\BookingException;
+use App\Livewire\BookingFields;
+use App\Models\Reservation;
 use App\Models\ServicePeriod;
 use App\Models\Venue;
 use App\Services\Access\AttemptLimiter;
 use App\Services\Booking\BookingData;
 use App\Services\Booking\ReservationService;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
-use Livewire\Attributes\Locked;
 use Livewire\Component;
 
+/**
+ * Reserva pelo link. O campo website é isca: fica escondido, e só robô preenche.
+ */
 final class Form extends Component
 {
+    use BookingFields;
+
     public string $date = '';
 
-    public int|string $partySize = 2;
-
-    public int|string|null $startSlot = null;
-
-    public string $guestName = '';
-
-    public string $guestEmail = '';
-
-    public string $guestPhone = '';
-
-    #[Locked]
-    public string $idempotencyKey = '';
+    public string $website = '';
 
     public function mount(): void
     {
@@ -50,6 +45,17 @@ final class Form extends Component
         }
     }
 
+    public function showNextDay(): void
+    {
+        $venue = Venue::query()->first();
+        if (is_null($venue) || ! $this->hasValidDate()) {
+            return;
+        }
+
+        $this->date = $venue->clock()->dateAfter($this->date, 1);
+        $this->resetErrorBag();
+    }
+
     public function confirm(ReservationService $reservationService, AttemptLimiter $attemptLimiter): void
     {
         $venue = Venue::query()->first();
@@ -59,28 +65,27 @@ final class Form extends Component
             return;
         }
 
-        $this->guestName = mb_trim($this->guestName);
-        $this->guestEmail = mb_strtolower(mb_trim($this->guestEmail));
-        $this->guestPhone = mb_trim($this->guestPhone);
+        $this->trimGuest();
+        if ($this->website !== '') {
+            $this->addError('startSlot', BookingException::failed()->getMessage());
+
+            return;
+        }
 
         $this->validate(
             [
                 'date' => ['required', 'date_format:Y-m-d'],
                 'partySize' => ['required', 'integer', 'min:1', "max:{$venue->max_party_online}"],
                 'startSlot' => ['required', 'integer', 'min:1'],
-                'guestName' => ['required', 'string', 'max:120'],
+                ...$this->guestRules(),
                 'guestEmail' => ['nullable', 'required_without:guestPhone', 'email', 'max:255'],
-                'guestPhone' => ['nullable', 'string', 'regex:/^[0-9 ()+\-]{8,30}$/'],
             ],
             [
                 'date.*' => 'Escolha uma data válida.',
                 'partySize.max' => BookingException::invalidParty($venue->max_party_online)->getMessage(),
                 'partySize.*' => 'Diga quantas pessoas vêm.',
                 'startSlot.*' => 'Escolha um horário.',
-                'guestName.*' => 'Diga o nome de quem reserva.',
-                'guestEmail.required_without' => 'Informe um e-mail ou um telefone.',
-                'guestEmail.*' => 'Confira o e-mail.',
-                'guestPhone.*' => 'Confira o telefone.',
+                ...$this->guestMessages(),
             ],
         );
 
@@ -109,26 +114,39 @@ final class Form extends Component
     {
         $venue = Venue::query()->first();
         if (is_null($venue) || empty(ServicePeriod::forDomain())) {
-            return view('livewire.booking.form', ['venueName' => $venue?->name, 'isOpen' => false]);
+            return view('livewire.booking.form', [
+                'venueName' => $venue?->name,
+                'venuePhone' => $venue?->phone,
+                'phoneLink' => $venue?->phoneLink(),
+                'isOpen' => false,
+            ]);
         }
 
         $today = $venue->clock()->businessDate(now()->getTimestamp(), ServicePeriod::forDomain());
         $partySize = (int) $this->partySize;
-        $hasValidChoice = $partySize >= 1 && $partySize <= $venue->max_party_online
-            && Validator::make(['date' => $this->date], ['date' => ['required', 'date_format:Y-m-d']])->passes();
+        $hasValidChoice = $partySize >= 1 && $partySize <= $venue->max_party_online && $this->hasValidDate();
 
         $starts = $hasValidChoice ? $reservationService->starts($venue, $this->date, $partySize) : [];
         if (! in_array((int) $this->startSlot, array_column($starts, 'slot'), true)) {
             $this->startSlot = null;
         }
 
+        $chosen = array_find($starts, fn (array $start): bool => $start['slot'] === (int) $this->startSlot);
+        $lastDate = $venue->clock()->dateAfter($today, $venue->horizon_days);
+
         return view('livewire.booking.form', [
             'venueName' => $venue->name,
+            'venuePhone' => $venue->phone,
+            'phoneLink' => $venue->phoneLink(),
             'isOpen' => true,
             'firstDate' => $today,
-            'lastDate' => $venue->clock()->dateAfter($today, $venue->horizon_days),
+            'lastDate' => $lastDate,
+            'canShowNextDay' => $this->hasValidDate() && $this->date >= $today && $this->date < $lastDate,
             'maximumParty' => $venue->max_party_online,
-            'periods' => collect($starts)->groupBy('period_name')->all(),
+            'partyLabel' => Reservation::partyLabel(max(1, $partySize)),
+            'dateLabel' => $this->hasValidDate() ? Carbon::parse($this->date)->isoFormat('dddd, D [de] MMMM') : '',
+            'periods' => $this->startsByPeriod($starts),
+            'chosenTime' => $chosen['label'] ?? null,
         ]);
     }
 }

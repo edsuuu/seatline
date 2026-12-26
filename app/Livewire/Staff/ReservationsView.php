@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Livewire\Staff;
+
+use App\Models\Reservation;
+use App\Models\Venue;
+use App\Services\Booking\ReservationService;
+use App\Services\Shift\ShiftBoardService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+
+final class ReservationsView extends Component
+{
+    use ReportsOutcome;
+
+    private const array GROUPS = [
+        'late' => 'Atrasada',
+        'called' => 'Chamada',
+        'arriving' => 'Vai chegar',
+        'seated' => 'Na mesa',
+        'completed' => 'Concluída',
+        'cancelled' => 'Cancelada',
+        'no_show' => 'Não veio',
+    ];
+
+    #[Url(as: 'dia')]
+    public string $date = '';
+
+    #[Url(as: 'estado')]
+    public string $group = '';
+
+    public function filter(string $group): void
+    {
+        $this->group = $group;
+    }
+
+    public function cancel(int $reservationId, ReservationService $reservationService): void
+    {
+        $this->perform(fn () => $reservationService->cancel($reservationId), 'Reserva cancelada.');
+    }
+
+    public function render(ShiftBoardService $shiftBoardService): View
+    {
+        $venue = Venue::query()->first();
+        if (is_null($venue)) {
+            return view('livewire.staff.reservations-view', ['isInstalled' => false]);
+        }
+
+        $today = $venue->businessDate(now()->getTimestamp());
+        if (Validator::make(['date' => $this->date], ['date' => ['required', 'date_format:Y-m-d']])->fails()) {
+            $this->date = $today;
+        }
+
+        $rows = [];
+        $counts = array_fill_keys(array_keys(self::GROUPS), 0);
+        foreach ($shiftBoardService->reservations($this->date) as $row) {
+            $counts[$row['group']]++;
+            if ($this->group !== '' && $row['group'] !== $this->group) {
+                continue;
+            }
+
+            $rows[] = [
+                'id' => $row['id'],
+                'time' => $row['time_label'],
+                'name' => $row['guest_name'] ?? 'Grupo sem nome',
+                'party' => Reservation::partyLabel($row['party_size']),
+                'tableLabel' => $row['table_label'],
+                'tableId' => $this->date === $today && in_array($row['group'], ['arriving', 'late', 'called', 'seated'], true) ? $row['table_ids'][0] ?? null : null,
+                'group' => $row['group'],
+                'groupLabel' => self::GROUPS[$row['group']],
+                'pastNoShows' => $row['past_no_shows'],
+                'notes' => $row['notes'],
+                'canCancel' => in_array($row['group'], ['arriving', 'late'], true),
+            ];
+        }
+
+        $filters = [['value' => '', 'label' => 'Todas', 'count' => array_sum($counts)]];
+        foreach (self::GROUPS as $value => $label) {
+            if ($counts[$value] > 0 || $this->group === $value) {
+                $filters[] = ['value' => $value, 'label' => $label, 'count' => $counts[$value]];
+            }
+        }
+
+        return view('livewire.staff.reservations-view', [
+            'isInstalled' => true,
+            'dateLabel' => Carbon::parse($this->date)->isoFormat('dddd, D [de] MMMM'),
+            'isToday' => $this->date === $today,
+            'filters' => $filters,
+            'rows' => $rows,
+            'total' => array_sum($counts),
+        ]);
+    }
+}

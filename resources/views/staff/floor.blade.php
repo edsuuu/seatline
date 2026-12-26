@@ -1,1 +1,1 @@
-<x-layout title="Salão"><livewire:staff.floor-view /></x-layout>
+<x-staff-layout title="Salão" is-floor><livewire:staff.floor-view /></x-staff-layout>

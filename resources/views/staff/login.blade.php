@@ -1,1 +1,1 @@
-<x-layout title="Entrar"><livewire:staff.login /></x-layout>
+<x-guest-layout title="Entrar no painel"><livewire:staff.login /></x-guest-layout>
