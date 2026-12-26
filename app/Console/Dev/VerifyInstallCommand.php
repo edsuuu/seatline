@@ -15,7 +15,8 @@ use Symfony\Component\Process\Process;
 use Throwable;
 
 /**
- * Instala do zero numa pasta temporária, como quem acabou de clonar, e confere as duas portas de entrada por HTTP.
+ * Instala do zero numa pasta temporária, como quem acabou de clonar, e confere as duas portas de entrada por HTTP. Não
+ * lê nem escreve na casa desta pasta, por isso roda até sem .env.
  */
 final class VerifyInstallCommand extends Command
 {
@@ -29,8 +30,8 @@ final class VerifyInstallCommand extends Command
 
     public function handle(): int
     {
-        if (app()->isProduction() || $this->isPortOpen()) {
-            $this->error('Só fora de produção e com a porta '.self::PORT.' livre.');
+        if ($this->isPortOpen()) {
+            $this->error('A porta '.self::PORT.' está ocupada.');
 
             return self::FAILURE;
         }

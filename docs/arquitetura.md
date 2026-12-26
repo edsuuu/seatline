@@ -271,7 +271,7 @@ Só em `127.0.0.1`. Quem sobe, encerra pelo PID, em `finally`, e confere no fim.
 | 4372 | servidor do teste de navegador (padrão de `E2E_PORT`) |
 | 4373 | servidor do teste de navegador da página `site/` |
 | 4374 | `site/` servido para o teste da página |
-| 4375 a 4379 | as outras casas do teste de navegador (`e2e/support/scenarios.ts`) |
+| 4375 a 4382 | as outras casas do teste de navegador (`e2e/support/scenarios.ts`) |
 
 ## Desenho
 
