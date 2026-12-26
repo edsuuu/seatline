@@ -87,7 +87,7 @@ test('uma noite inteira: link, salão, telefone, fila, chamada, falta e cancelam
 
     await test.step('o relatório conta a noite', async () => {
         await page.goto(`${base}/painel/relatorio`);
-        await expect(page.getByRole('heading', { name: 'Esta noite' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Esta noite', exact: true })).toBeVisible();
         await expect(page.getByText('Desiste depois').first()).toBeVisible();
     });
 

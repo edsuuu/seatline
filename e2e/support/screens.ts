@@ -190,7 +190,7 @@ export class Screens {
             isStaff: true,
             prepare: async (page) => {
                 await page.getByRole('button', { name: /^Ver texto do aviso/ }).first().click();
-                await page.getByRole('button', { name: /^Fechar o texto/ }).waitFor();
+                await page.getByRole('button', { name: /^Fechar texto/ }).waitFor();
             },
         },
         { name: 'bloqueios-vazio', scenario: 'quiet', address: '/painel/reservas/bloqueios', isStaff: true },
