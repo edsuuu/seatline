@@ -4,12 +4,12 @@ O que falta depende de aparelho, conta ou restaurante de verdade. A visibilidade
 
 ## Publicação
 
-Não é pendência do dono. Quem publica segue esta ordem:
+Não é pendência do dono. Conferido em 26/12/2026:
 
-1. PR da `work/build` para a `main`, com o CI verde, e junção.
-2. Settings, Pages, origem **GitHub Actions**. O workflow `pages` roda sozinho quando `site/` muda na `main`, ou à mão na aba Actions.
-3. Settings, Code security, **Private vulnerability reporting** ligado. `SECURITY.md` e o código de conduta apontam para lá.
-4. Issues de `docs/first-issues.md` criadas.
+1. Feito: `work/build` está na `main`, com o CI verde ([51934431709](https://github.com/edsuuu/seatline/actions/runs/51934431709)).
+2. Feito: Pages ligado, com origem **GitHub Actions** ([51934431728](https://github.com/edsuuu/seatline/actions/runs/51934431728)). O workflow `pages` roda sozinho quando `site/` muda na `main`, ou à mão na aba Actions.
+3. Feito: **Private vulnerability reporting** ligado. `SECURITY.md` e o código de conduta apontam para lá.
+4. Falta: criar as issues de `docs/first-issues.md`. O repositório não tem nenhuma.
 
 O `ci.yml` roda em push da `work/build` e da `main`, em todo PR e à mão, menos quando só `docs/` mudou.
 

@@ -32,7 +32,7 @@ Nada.
 - **Celular físico**: dedo, câmera, tela bloqueada e leitor de tela.
 - **E-mail real**: os avisos foram entregues ao correio de teste.
 - **WhatsApp e SMS**: fora da v1; dependem de conta do dono.
-- **Página publicada**: o `pages.yml` nunca rodou.
+- **Página publicada**: o `pages.yml` rodou depois deste laudo (execução [51934431728](https://github.com/edsuuu/seatline/actions/runs/51934431728)) e a página responde 200; ninguém a abriu em navegador pelo endereço público.
 - **Casa de verdade**: a estimativa só foi medida em noites simuladas.
 
 ## Tela ao lado da ficha
