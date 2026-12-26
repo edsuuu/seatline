@@ -27,7 +27,15 @@ jobs:
       - run: composer install --no-interaction --no-progress --prefer-dist
       - run: vendor/bin/pint --test
       - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
-      - run: composer audit
+
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', coverage: none }
+      - run: composer audit --locked
       - run: npm audit --package-lock-only --audit-level=high
 
   test-sqlite:
