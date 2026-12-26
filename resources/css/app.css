@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+
+/* Telas do fio, sem identidade: os tokens e os componentes da ficha entram na etapa de desenho. */
+@layer base {
+    :root {
+        color-scheme: light dark;
+        --surface: light-dark(#ffffff, #16181a);
+        --ink: light-dark(#1b1d1f, #f1f2f3);
+        --line: light-dark(#6b7075, #8d9399);
+        --alert: light-dark(#a11616, #ff9d9d);
+    }
+
+    body {
+        @apply text-lg;
+        background: var(--surface);
+        color: var(--ink);
+    }
+
+    main {
+        @apply mx-auto w-full max-w-6xl p-4 md:p-8;
+    }
+
+    h1 {
+        @apply mb-6 text-3xl font-semibold;
+    }
+
+    h2 {
+        @apply mt-8 mb-3 text-xl font-semibold;
+    }
+
+    input,
+    button,
+    .time {
+        @apply min-h-11 rounded border px-3;
+        border-color: var(--line);
+    }
+
+    input {
+        @apply w-full min-w-0 bg-transparent;
+    }
+
+    button {
+        @apply cursor-pointer px-5 font-semibold;
+    }
+
+    a {
+        @apply inline-flex min-h-11 items-center underline;
+    }
+
+    :focus-visible,
+    .time:has(:focus-visible) {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+    }
+
+    dl {
+        @apply my-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2;
+    }
+
+    dt {
+        @apply font-semibold;
+    }
+
+    form {
+        @apply grid gap-5;
+    }
+
+    form button {
+        @apply justify-self-start;
+    }
+}
+
+@layer components {
+    .fields {
+        @apply grid gap-4 md:grid-cols-3;
+    }
+
+    .fields label {
+        @apply grid gap-1 font-semibold;
+    }
+
+    .times {
+        @apply mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8;
+    }
+
+    .time {
+        @apply relative flex cursor-pointer items-center justify-center;
+    }
+
+    .time input {
+        @apply absolute inset-0 min-h-0 cursor-pointer appearance-none border-0;
+    }
+
+    .time:has(:checked) {
+        background: var(--ink);
+        color: var(--surface);
+    }
+
+    .tables {
+        @apply grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6;
+    }
+
+    .tables li {
+        @apply grid rounded border p-3;
+        border-color: var(--line);
+    }
+
+    .reservations li {
+        @apply flex flex-wrap items-center justify-between gap-3 border-b py-3;
+        border-color: var(--line);
+    }
+
+    .problem {
+        color: var(--alert);
+        font-weight: 600;
+    }
+
+    .plan {
+        @apply w-full max-w-3xl border;
+        border-color: var(--line);
+    }
+
+    .plan g {
+        cursor: grab;
+        touch-action: none;
+    }
+
+    .plan rect {
+        fill: var(--surface);
+        stroke: var(--ink);
+        stroke-width: 1.5;
+    }
+
+    .plan text {
+        fill: var(--ink);
+    }
+}
