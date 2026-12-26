@@ -1,6 +1,6 @@
 # seatline: plano de implementação
 
-> Para quem executa: tarefa por tarefa, com teste primeiro. Leia antes `../programa/pedidos/seatline.md` (pedido do dono, vale mais que este plano), `../programa/OBJETIVO.md` (regras comuns), a ficha `seatline` de `../programa/DESIGN.md` (desenho), `docs/objetivo.md` e `docs/arquitetura.md`. Este plano não repete o que está lá.
+> Para quem executa: tarefa por tarefa, com teste primeiro. Leia antes `docs/objetivo.md` (o pedido, em critérios) e `docs/arquitetura.md`, que traz também a ficha de desenho na seção "Desenho". Este plano não repete o que está lá. Ele foi escrito antes do código: o que mudou no caminho está em `docs/decisoes.md`.
 
 **Objetivo:** o restaurante recebe reservas por link e organiza a fila da porta, com a planta do salão como centro do turno, sem nunca entregar a mesma mesa a dois grupos e com espera informada em faixa honesta.
 
@@ -12,7 +12,7 @@
 
 T1 fio completo → (T2 identidade e planta ∥ T3 regras da reserva e do turno) → (T4 fila e estimativa ∥ T5 telas do turno) → T6 telas da fila, relatório e ajustes → (T7 testes de ponta a ponta ∥ T8 repositório, página e CI) → T9 QA
 
-Resultado esperado: os 50 critérios de `docs/objetivo.md` com comando e saída em `docs/validacao.md`, e `site/` com prints e vídeo do produto rodando. O que só o CI prova fica escrito como "pendente do CI" até a publicação.
+Resultado esperado: os 50 critérios de `docs/objetivo.md` com comando e saída em `docs/validacao.md`, e `site/` com prints e vídeo do produto rodando. O que só o CI prova fica escrito como "pendente do CI" até ele rodar.
 
 ## Cenários que o pedido não cita e o plano cobre
 
@@ -33,12 +33,12 @@ Resultado esperado: os 50 critérios de `docs/objetivo.md` com comando e saída 
 ## Regras globais
 
 - **Código em inglês, uma linguagem.** Pastas, arquivos, classes, funções, variáveis, testes, scripts do Composer e do npm, comandos, chaves de configuração, variáveis de ambiente, jobs do CI e texto de log em inglês. Em português: o que aparece na tela, as rotas públicas, o conteúdo dos documentos e os comentários. O projeto é PHP: ferramenta é comando Artisan. TypeScript só dentro do Playwright (testes, prints e vídeo). Nada de `.mjs`, Python ou shell no repositório. A revisão reprova nome em português no código e ferramenta em outra linguagem.
-- **Desenho.** Vale a ficha `seatline` de `../programa/DESIGN.md`, com os acréscimos da seção "Desenho" de `docs/arquitetura.md`. Ninguém inventa cor, fonte, medida ou composição. Dúvida ou falta na ficha: registrar em `docs/decisions/T<n>.md` e avisar no relatório da tarefa.
+- **Desenho.** Vale a ficha da seção "Desenho" de `docs/arquitetura.md`, com os acréscimos que estão nela. Ninguém inventa cor, fonte, medida ou composição. Dúvida ou falta na ficha: registrar em `docs/decisions/T<n>.md` e avisar no relatório da tarefa.
 - **Temperatura do Mac.** Suíte completa de navegador não roda aqui: é do CI. Neste Mac, um arquivo de teste de página por vez, com `--project=local --workers=1` (o script `npm run e2e:one`). Durante o trabalho, só os testes do que mudou; `composer check` inteiro uma vez, no fim da tarefa. Cada comando pesado é uma prova separada, nunca encadeada com `&&`, e nenhum segura a vaga por mais de uns 10 minutos: o que for longo é dividido. Sem laço de repetição de teste.
-- Três prefixos, usados nas provas. Servidor não usa `vez`.
-  - `PESADO` = `CARGO_BUILD_JOBS=2 GOMAXPROCS=2 python3 ../programa/bin/vez pesado 3`: `composer install`, `composer check`, `composer check:pg`, `composer race`, `composer race:pg`, `npm ci`, o benchmark, `seatline:verify-install`.
-  - `SALAO` = `python3 ../programa/bin/vez seatline 1 python3 ../programa/bin/vez pesado 3`: `npm run build` e `npm run e2e:one`. Uma vaga só para o projeto, porque escrevem em `public/build` e sobem servidor.
-  - `TELA` = `python3 ../programa/bin/vez seatline 1 python3 ../programa/bin/vez tela 1`: `npm run shots` (prints e vídeo), sempre com o Chrome sem janela e perfil próprio em pasta temporária. Captura só a página do produto.
+- Três prefixos, usados nas provas. São filas da máquina onde o projeto foi feito, para não rodar dois comandos pesados ao mesmo tempo. Noutra máquina, rode só o comando. Servidor não entra em fila.
+  - `PESADO` (até três ao mesmo tempo): `composer install`, `composer check`, `composer check:pg`, `composer race`, `composer race:pg`, `npm ci`, o benchmark, `seatline:verify-install`.
+  - `SALAO` (um por vez, dentro da fila anterior): `npm run build` e `npm run e2e:one`. Uma vaga só para o projeto, porque escrevem em `public/build` e sobem servidor.
+  - `TELA` (um por vez): `npm run shots` (prints e vídeo), sempre com o Chrome sem janela e perfil próprio em pasta temporária. Captura só a página do produto.
 - Scripts do npm: `build`; `e2e` (a matriz inteira, só no CI); `e2e:one` (`playwright test --project=local --workers=1`); `shots` (`playwright test --project=media --workers=1`).
 - Portas só as de `docs/arquitetura.md` (4370 a 4379), em `127.0.0.1`. O teste de navegador lê `E2E_PORT` (4372 por padrão), cria o SQLite numa pasta de `mktemp` a cada execução e não reaproveita servidor (`reuseExistingServer: false`). Quem sobe servidor, PostgreSQL ou navegador encerra pelo PID, em `finally`, mesmo quando o teste falha, e confere no fim.
 - Temporários só em `mktemp -d /private/tmp/seatline-XXXXXX`. Apagar só pelo caminho escrito por extenso, ou por variável que saiu de `mktemp -d` no mesmo código.
@@ -138,7 +138,7 @@ Resultado esperado: os 50 critérios de `docs/objetivo.md` com comando e saída 
 ### T2: identidade da ficha, planta do salão e reserva pública pronta
 
 - **Papel, modelo, effort:** dev-front, opus, high. **Depende de:** T1.
-- **Antes de escrever:** ler a ficha `seatline` e a seção 3 ("o que vale para todos") de `../programa/DESIGN.md`, e comparar o esboço com as folhas de `../programa/referencias/design-24-12/`.
+- **Antes de escrever:** ler a ficha na seção "Desenho" de `docs/arquitetura.md`.
 - **Arquivos:** `resources/css/app.css` (os seis papéis da ficha em `@theme`, nos dois temas, escuro por padrão); `public/fonts/` (Bodoni Moda WOFF2 e `OFL.txt`); `resources/views/components/{ui,icon}/**` (ícones Lucide copiados, com a licença); troca de tema (`POST /tema`, cookie `theme`, `app/Http/Controllers/ThemeController.php`); layout do painel com as três vistas no alto e o menu da casa, sem barra lateral; layout do cliente (cartão de menu); rota e views de `/design-system` (só local); `app/Livewire/Staff/FloorView.php` e a view (a planta como tela, em SVG, com os estados que a T1 já tem: livre, reservada com hora, ocupada; o relógio da noite embaixo; o cartão de menu com a mesa escolhida; o lugar da fila na porta, vazio); `app/Livewire/Staff/FloorEditor.php`, a view e `resources/js/{floor-editor,night-clock}.js` (criar mesa, forma, lugares, arrastar com mouse, toque e teclado, elementos fixos com rótulo); `app/Services/Floor/FloorService.php` (mesas e elementos); views finais de `Booking/Form`, `Booking/Show` e `Staff/Login`; `e2e/support/{screens,layout-checks}.ts`, `e2e/layout.spec.ts`, `e2e/media/screenshots.spec.ts`; `tests/Feature/{Floor,Screens}/**`; `e2e/{booking,floor}.spec.ts`.
 - **Resultado:** o produto ganha a cara da ficha. O painel abre na planta do salão à noite: mesa redonda ou quadrada com contorno de latão de 1,5 px, mesa ocupada acesa (preenchida com a cor de texto, número escuro dentro), sem sombra e sem brilho difuso, cada mesa um botão com rótulo acessível e sinal além da cor. Embaixo, o relógio da noite: arrastar troca as mesas sem transição, soltar assenta em 120 ms, e as setas do teclado fazem o mesmo. No alto, as três vistas. No celular, a planta ocupa a tela e rola nos dois eixos, e o relógio fica preso embaixo. O gerente monta o salão no editor e o salão mostra o que foi salvo. A reserva pública é um cartão de menu: Bodoni Moda 600 nos títulos, texto do sistema, horários por turno e todos os estados (sem vaga, casa ainda sem reservas abertas, carregando, erro, lotou enquanto escolhia, nome longo, muitos horários, grupo acima do máximo). Os dois temas funcionam em todas as telas, com troca sem JavaScript. O contraste dos tokens é medido com o axe na tela pronta e o que mudar fica registrado, sem trocar o nome do token.
 - **Prova** (um comando por vez):
@@ -236,7 +236,7 @@ Resultado esperado: os 50 critérios de `docs/objetivo.md` com comando e saída 
 - **Papel, modelo, effort:** dev-front, opus, medium. **Depende de:** T6.
 - **Arquivos:** `site/**` (HTML e CSS sem build, JavaScript próprio e pequeno, fonte e licença, `site/media/`); relógio de demonstração (`SEATLINE_DEMO_START`, ignorado em produção, com teste); `app/Console/Dev/RecordNightCommand.php` (roda a casa de exemplo quarto a quarto e grava em `site/media/night.json` o estado do salão); `e2e/media/video.spec.ts` (quadros do Chrome pelo CDP, montados com o `ffmpeg` do sistema); `README.md`, `README.en.md`, `LICENSE` (MIT), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/**`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/workflows/ci.yml`, `.github/workflows/pages.yml` (`upload-pages-artifact` e `deploy-pages` em jobs separados, com `needs`); `docs/first-issues.md`; `docs/owner-steps.md` (publicar, ligar o Pages, conferir o CI nos três bancos e nos três navegadores, WhatsApp e SMS, e-mail real, celular físico); `app/Console/Dev/VerifyReleaseCommand.php`; `e2e/site.spec.ts`.
 - **CI:** jobs `lint`, `test-sqlite`, `test-postgres`, `test-mysql` (estilo, análise, testes e corrida em cada banco), `e2e` (instala Chromium, Firefox e WebKit com `npx playwright install --with-deps`, roda a matriz inteira, um navegador por job, e guarda o rastro quando falha) e `audit` (`composer audit` e `npm audit`).
-- **Resultado:** a página segue a ficha. A primeira dobra é a planta do salão à noite em tela cheia, com a fila na porta à esquerda, o relógio da noite embaixo e o cartão de menu com o nome em Bodoni Moda de 44 px; a navegação é a legenda da planta. Arrastar o relógio reproduz uma noite gravada do produto: as mesas acendem e apagam, a fila anda. As seções vêm na ordem da ficha: reserva, fila de espera, a mesa vira, relatório da noite; o fechamento é o salão vazio às 23h30 e o relatório. Prints e vídeo são reais. Sem JavaScript e com `prefers-reduced-motion` tudo continua legível, e os dois temas funcionam. A página não mostra obra: traz um link curto para os limites conhecidos, que ficam no README. O README explica instalação, `seatline:install`, cron do agendador, proxy confiável (`TRUSTED_PROXIES`), troca da `APP_KEY` e limites conhecidos. O repositório tem tudo o que o programa pede e nada com caminho do Mac ou nome do dono.
+- **Resultado:** a página segue a ficha. A primeira dobra é a planta do salão à noite em tela cheia, com a fila na porta à esquerda, o relógio da noite embaixo e o cartão de menu com o nome em Bodoni Moda de 44 px; a navegação é a legenda da planta. Arrastar o relógio reproduz uma noite gravada do produto: as mesas acendem e apagam, a fila anda. As seções vêm na ordem da ficha: reserva, fila de espera, a mesa vira, relatório da noite; o fechamento é o salão vazio às 23h30 e o relatório. Prints e vídeo são reais. Sem JavaScript e com `prefers-reduced-motion` tudo continua legível, e os dois temas funcionam. A página não mostra obra: traz um link curto para os limites conhecidos, que ficam no README. O README explica instalação, `seatline:install`, cron do agendador, proxy confiável (`TRUSTED_PROXIES`), troca da `APP_KEY` e limites conhecidos. O repositório tem tudo o que o critério 50 pede e nada com caminho do Mac ou nome do dono.
 - **Prova** (um comando por vez):
   1. `PESADO php artisan seatline:record-night`
   2. `SALAO npm run build`
@@ -264,26 +264,25 @@ Resultado esperado: os 50 critérios de `docs/objetivo.md` com comando e saída 
   9. `PESADO php artisan seatline:verify-install`
   10. `TELA npm run shots -- --grep <grupo>`, um comando por grupo: public, floor, staff, waitlist, report, site, video
   11. `php artisan seatline:verify-release`
-  12. `python3 ../programa/bin/faxina`
+  12. conferir que não sobrou processo, navegador nem pasta temporária
 - **Critérios:** todos, de 1 a 50.
 
 ## Riscos
 
 1. **`csp_safe` do Livewire com o arrastar do editor e do relógio, sem exceção de estilo.** O modo seguro restringe expressões do Alpine. Saída: lógica em `resources/js`, registrada com `Alpine.data`; posição das mesas por atributo do SVG. A T1 liga a CSP para o risco aparecer cedo.
-2. **MySQL e dois dos três navegadores não rodam neste Mac.** A chave única, o impasse e as telas em Firefox e WebKit só são provados quando o CI rodar, depois da publicação. A primeira rodada pode reprovar; o roteiro do dono manda abrir a correção antes de dar como pronto.
+2. **MySQL e dois dos três navegadores não rodam neste Mac.** A chave única, o impasse e as telas em Firefox e WebKit só são provados no CI. A primeira rodada pode reprovar; a correção vem antes de dar como pronto.
 3. **Binários do PostgreSQL chamados pelo PHP.** Conferido só que o pacote os traz. Se não rodarem, a prova em PostgreSQL também vira pendente do CI, e as corridas entre operações ficam sem prova local.
 4. **A estimativa depende de a noite parecer com o histórico.** Medido no protótipo: 79% de acerto no ritmo igual, 73% com a noite 15% mais lenta. O produto mede o acerto real e mostra à casa; se cair, o limite do critério 28 acusa.
 5. **Planta com 60 mesas em 320 px.** A ficha manda a planta ocupar a tela e ser arrastada; a T2 confere com 60 mesas se os alvos passam de 24 px e se o teclado alcança todas.
-6. **Seis papéis de cor para sete estados de mesa.** Atrasada e conflito não têm cor própria na ficha. Saída: ícone e texto. Se não bastar, a T2 registra e leva a quem cuida da ficha.
+6. **Seis papéis de cor para sete estados de mesa.** Atrasada e conflito não têm cor própria na ficha. Saída: ícone e texto. Se não bastar, a T2 registra em `docs/decisions/T2.md`.
 7. **Agendador parado em produção.** Chamadas e atrasos deixam de mudar de estado. O painel avisa; a mesa ocupada continua ocupada; o README explica o cron.
 8. **Consulta a cada 10 s com muita gente na fila.** 200 clientes são 20 requisições por segundo de leitura com cache. Não medido; a T7 mede uma vez, fora da fila pesada, e registra.
 9. **Trava da casa na criação de reserva.** Põe em fila as reservas novas de uma casa. Não medido em PostgreSQL com 40 processos; a T3 mede no teste de corrida.
 10. **Relógio de demonstração.** Deslocar o relógio da aplicação pode vazar para produção. Saída: ignorado em `APP_ENV=production`, com teste.
-11. **A ficha de desenho ainda está sendo fechada por outro time.** Se ela mudar depois da T2, a tela acompanha a ficha, não o contrário.
+11. **A ficha de desenho pode mudar durante o trabalho.** Se mudar depois da T2, a tela acompanha a ficha, não o contrário.
 
 ## Depende do dono
 
-- Publicar no GitHub (repositório `seatline`) e ligar o GitHub Pages; só então o CI roda e confere o MySQL e os três navegadores.
 - WhatsApp e SMS: conta e credenciais.
 - Servidor de e-mail real para conferir a entrega fora do mailer `log`.
 - Conferir num celular físico.
@@ -300,5 +299,5 @@ Resultado esperado: os 50 critérios de `docs/objetivo.md` com comando e saída 
 - [ ] README com instalação, `seatline:install`, cron do agendador, proxy confiável e limites conhecidos; versão curta em inglês.
 - [ ] Nenhum nome em português no código e nenhuma ferramenta fora do PHP, salvo o Playwright.
 - [ ] Nenhum caminho do Mac, usuário ou nome do dono em arquivo, print, vídeo ou commit.
-- [ ] Nenhum processo, navegador ou pasta temporária sobrando (`../programa/bin/faxina`).
-- [ ] **Depois da publicação:** CI verde em SQLite, PostgreSQL e MySQL e na matriz de Chromium, Firefox e WebKit. Até lá esses itens ficam "pendente do CI" e o projeto não é dado como pronto.
+- [ ] Nenhum processo, navegador ou pasta temporária sobrando.
+- [ ] **No GitHub:** CI verde em SQLite, PostgreSQL e MySQL e na matriz de Chromium, Firefox e WebKit. Até lá esses itens ficam "pendente do CI" e o projeto não é dado como pronto.

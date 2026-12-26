@@ -1,0 +1,141 @@
+name: ci
+
+on:
+  push:
+    branches: [main, work/build]
+    paths-ignore: ['docs/**']
+  pull_request:
+    paths-ignore: ['docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', coverage: none }
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', coverage: none }
+      - run: composer audit --locked
+      - run: npm audit --package-lock-only --audit-level=high
+
+  test-sqlite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', coverage: none }
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: composer check
+      - run: TZ=America/Sao_Paulo vendor/bin/pest --compact
+      - run: TZ=Pacific/Auckland vendor/bin/pest --compact
+      - run: composer race
+      - run: php artisan seatline:wait-benchmark
+
+  test-postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_USER: seatline, POSTGRES_DB: seatline, POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U seatline" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: pdo_pgsql, coverage: none }
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: composer check:pg
+      - run: composer race:pg
+
+  test-mysql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env: { DB_CONNECTION: mysql, DB_HOST: 127.0.0.1, DB_DATABASE: seatline, DB_USERNAME: root }
+    services:
+      mysql:
+        image: mysql:8.4
+        env: { MYSQL_DATABASE: seatline, MYSQL_ALLOW_EMPTY_PASSWORD: 'yes' }
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: pdo_mysql, coverage: none }
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: composer check
+      - run: composer race
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', coverage: none }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright test --project=${{ matrix.browser }}
+        timeout-minutes: 32
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-${{ matrix.browser }}
+          path: |
+            test-results
+            playwright-report
+            storage/logs
+          retention-days: 7
+
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', coverage: none }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run shots
+        timeout-minutes: 23
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens
+          path: test-results
+          retention-days: 7

@@ -15,7 +15,7 @@ Versões conferidas nos registros oficiais (Packagist e npm) em 23 e 24/12/2026.
 | Tailwind | 4.3.5, com `@tailwindcss/vite` 4.3.5 | tokens em `@theme` |
 | Vite e laravel-vite-plugin | 8.4.5 e 3.2.2 | build |
 | Pest, Larastan, Pint | 5.5.0, 3.16.0, 1.33.0 | teste, análise, estilo |
-| `@playwright/test` | 1.66.1 | teste de página, prints e vídeo. No CI: Chromium, Firefox e WebKit. Neste Mac: o Chrome já instalado (`channel: 'chrome'`), um caso por vez |
+| `@playwright/test` | 1.66.1 | teste de página, prints e vídeo. No CI: Chromium, Firefox e WebKit |
 | `@axe-core/playwright` | 4.14.1 (MPL-2.0, só no teste) | contraste AA e alvo de toque de 24 px |
 | embedded-postgres | 18.7.0-beta.19 (PostgreSQL 18.7, MIT) | só os binários (`initdb`, `postgres`), chamados por um comando Artisan, para a prova local em PostgreSQL |
 | Bodoni Moda | `@fontsource-variable/bodoni-moda` 5.3.1 (OFL-1.1) | fonte de título; o WOFF2 e a licença são copiados para `public/fonts/` |
@@ -36,11 +36,15 @@ app/
     Availability.php         horários livres, dados mesas, junções, quartos ocupados, bloqueios e regras
     SeatingPlan.php          ordem das candidatas para um grupo (mesa única antes de junção, menor sobra)
     WaitEstimator.php        faixa de espera por sorteio; ritmo da noite
+    NightSimulation.php      noites inventadas para o seatline:wait-benchmark
     ReservationStatus.php    enum com as transições permitidas
     WaitlistStatus.php       enum com as transições permitidas
+    NoticeKind.php           tipos de aviso
   Services/
     Booking/TableHoldService.php     único lugar que escreve em table_slots
-    Booking/ReservationService.php   reservar, cancelar, sentar, liberar, mover, mudar tamanho, não comparecimento
+    Booking/ReservationService.php   reservar, cancelar, sentar, liberar, mover, trocar, mudar tamanho, não comparecimento
+    Booking/ClosureService.php       bloqueios e as reservas que eles afetam
+    Access/AttemptLimiter.php        limites por endereço e por sessão
     Waitlist/WaitlistService.php     entrar, chamar, desfazer chamada, sentar, sair, tirar, vencer chamada
     Waitlist/WaitQuoteService.php    monta a entrada do estimador, guarda a faixa mostrada, mede o acerto
     Floor/FloorService.php           mesas, junções e elementos da planta
@@ -51,7 +55,8 @@ app/
     Waitlist/    Join, Show                      entrada pela porta e página do cliente
     Staff/       Login
                  FloorView, DoorQueue            vista Salão: planta, relógio da noite, cartão da mesa; a fila na porta
-                 ReservationsView, Closures      vista Reservas: tabela do dia, criar reserva; bloqueios
+                 ReservationsView, ReservationForm, Closures   vista Reservas: tabela do dia, criar reserva; bloqueios
+                 RearrangesReservations          mover e mudar pessoas, igual no Salão e em Reservas
                  ReportView, Notices             vista Relatório: acerto, faltas; avisos
                  FloorEditor, Settings           do gerente: planta e ajustes
   Console/       InstallCommand, UserCommand, TickCommand, PruneCommand, WaitBenchmarkCommand
@@ -62,7 +67,7 @@ app/
   Mail/          ReservationConfirmed, ReservationCancelled, WaitlistJoined, WaitlistCalled
 routes/          web.php (público), staff.php (equipe, em /painel), console.php (agenda)
 tests/           Unit/Domain, Feature/**, Race (processos reais)
-e2e/             Playwright: smoke, booking, floor, shift, waitlist, journey, layout, site; support/; media/
+e2e/             Playwright: booking, floor, shift, waitlist, journey, layout, site; support/; media/
 site/            página estática, sem build
 ```
 
@@ -148,7 +153,7 @@ A recepção usa o mesmo `book()` com opções: sem o máximo do link, sem antec
 - **Sentar**: `booked` → `seated` (regra 2), toma as mesas (regra 4). Se chegou cedo, os quartos entre agora e o início são inseridos; se algum está ocupado, nada muda e a tela diz até que horas.
 - **Sentar sem reserva**: uma transação cria a reserva já `seated` (`source = walk_in`), toma as mesas e segura os quartos da permanência. Mesa com reserva dentro da permanência é recusada com o horário da reserva.
 - **Liberar**: `seated` → `completed`, grava `left_at`, limpa `seated_reservation_id` e apaga os quartos a partir do quarto atual. A mesa fica livre na hora.
-- **Mover ou mudar tamanho**: regras 2, 3 e 4. Se os quartos novos colidem ou a mesa nova tem grupo sentado, nada muda.
+- **Mover ou mudar tamanho**: regras 2, 3 e 4. Trocar duas reservas de mesa é `rearrange()`, numa transação só (`docs/decisions/T3.md`). Se os quartos novos colidem ou a mesa nova tem grupo sentado, nada muda.
 - **Permanecer**: a cada passada, o `tick` insere o próximo quarto de cada grupo sentado cujo tempo acabou (regra 2). Se o quarto já é de outra reserva, não insere: o salão mostra o conflito para a reserva seguinte e oferece mover (critério 37). O grupo continua sentado e a mesa continua tomada pela coluna, mesmo sem quartos e mesmo com o `tick` parado.
 - **Cancelar e não comparecimento**: mudam o estado (regra 2) e apagam todos os quartos da reserva.
 
@@ -167,7 +172,7 @@ A recepção usa o mesmo `book()` com opções: sem o máximo do link, sem antec
 - **Mesa ocupada** (a que tem `seated_reservation_id`): sorteia uma permanência entre as medidas que são maiores que o tempo que o grupo já está sentado. Se menos de 5 forem maiores, sorteia de 5 a 30 min. Nunca supõe que a mesa sai agora.
 - **Reservas futuras**: a mesa só serve à fila se nenhuma reserva começa dentro da permanência configurada; senão, só depois dela.
 - **Ritmo da noite**: fator `f` entre 0,7 e 1,4 que faz o número de grupos que já saíram hoje bater com o esperado pelo histórico esticado por `f`, puxado para 1 quando há poucos grupos (`n / (n + 10)`). Com menos de 6 grupos sentados no dia, `f = 1`.
-- **Sorteio**: 200 rodadas. Em cada uma, a fila é atendida em ordem, cada grupo na unidade (mesa ou junção) que serve e libera primeiro; a junção libera quando a última mesa dela libera. A faixa é do percentil 10 ao 90, arredondada para fora de 5 em 5 min, com largura mínima de 10 min.
+- **Sorteio**: 200 rodadas. Em cada uma, cada mesa que vaga vai para o primeiro da fila que cabe nela; um grupo pequeno pode passar um grande que espera a junção, que só libera quando a última mesa dela libera. A faixa é do percentil 10 ao 90, arredondada para fora de 5 em 5 min, com largura mínima de 10 min.
 - **Estabilidade**: a semente sai do dia de serviço e do minuto, e o resultado fica em cache por até 60 s ou até a fila ou o salão mudarem. A faixa não treme entre duas consultas.
 - **Acerto**: a espera real é `called_at - joined_at` (ou `seated_at - joined_at` de quem foi sentado direto). Acertou quando ela cai dentro da faixa gravada na entrada.
 
@@ -177,7 +182,7 @@ O aviso nasce `pending` (ou `link_only`, sem e-mail) na mesma transação da mud
 
 ### Relógio do sistema
 
-`seatline:tick`, agendado a cada minuto (`schedule:work` no desenvolvimento, cron em produção), faz nesta ordem: vence chamadas, marca não comparecimento de reserva (se `auto_no_show`, e nunca de `source = waitlist`), estende permanência, entrega avisos pendentes e grava `venues.last_tick_at`. Cada passo é uma transação curta com `UPDATE` condicional, então rodar duas vezes ou em dois processos não faz nada duas vezes.
+`seatline:tick`, agendado a cada minuto (`schedule:work` no desenvolvimento, cron em produção), faz nesta ordem: vence chamadas, marca não comparecimento de reserva (se `auto_no_show`, nunca de `source = waitlist` e só quando a mesa dela está sem outro grupo há uma tolerância inteira), estende permanência, entrega avisos pendentes e grava `venues.last_tick_at`. Cada passo é uma transação curta com `UPDATE` condicional, então rodar duas vezes ou em dois processos não faz nada duas vezes.
 
 ### Limpeza
 
@@ -203,11 +208,11 @@ Cada uma com a alternativa descartada e o motivo.
 14. **Bloqueio e limite por contato dentro da trava da casa** (regra 7). Alternativa para o bloqueio: ocupar quartos de todas as mesas (milhares de linhas, e mesa criada depois escaparia). Alternativa para o limite: contar e gravar sem trava (dois pedidos no mesmo instante passam os dois) ou uma linha por contato (mais uma tabela e um contador para manter). A trava põe em fila só a criação de reserva de uma casa, que dura milissegundos. Teto conhecido: uma casa com centenas de reservas novas por minuto; a saída é a linha por contato.
 15. **Segredo de cliente: hash para buscar, cifrado para remontar.** Alternativa: só o hash (o produto precisa do link depois: no envio repetido, no aviso da chamada e no QR da recepção) ou o segredo em claro (um vazamento do banco daria acesso a cancelar reservas). Quem troca a `APP_KEY` precisa manter a antiga em `APP_PREVIOUS_KEYS`; está no README.
 16. **QR com `bacon/bacon-qr-code`.** Sem WhatsApp e SMS, o QR é o jeito de o link chegar ao celular de quem não informou e-mail. Alternativa: escrever um codificador (errado e caro).
-17. **PostgreSQL local com os binários do `embedded-postgres`, chamados por um comando Artisan; MySQL só no CI.** Alternativa: Docker (o serviço não está rodando neste Mac e ligá-lo depende do dono) ou um lançador em Node (segunda linguagem no projeto). Conferido no registro: o pacote da plataforma traz `native/bin/initdb`, `pg_ctl` e `postgres`. Não conferido: rodar esses binários direto pelo PHP; a T3 confere e, se não der, a prova em PostgreSQL passa a ser só do CI, escrita como pendente. As corridas entre operações (regra 2) só aparecem em PostgreSQL e MySQL, porque o SQLite põe os escritores em fila; por isso vale ter o PostgreSQL aqui.
+17. **PostgreSQL local com os binários do `embedded-postgres`, chamados por um comando Artisan; MySQL só no CI.** Alternativa: Docker (o serviço não está rodando neste Mac e ligá-lo depende do dono) ou um lançador em Node (segunda linguagem no projeto). Conferido no registro: o pacote da plataforma traz `native/bin/initdb`, `pg_ctl` e `postgres`. Rodam direto pelo PHP, conferido na T3. As corridas entre operações (regra 2) só aparecem em PostgreSQL e MySQL, porque o SQLite põe os escritores em fila; por isso vale ter o PostgreSQL aqui.
 18. **CSP com nonce e `csp_safe` do Livewire desde a T1, sem exceção para estilo.** Alternativa: ligar depois (no modo seguro as expressões do Alpine são restritas; ligar no fim quebraria telas prontas) ou liberar `style-src-attr 'unsafe-inline'` (frouxo em todas as páginas, e a planta não precisa). Se um teste mostrar violação que não tem outra saída, a exceção entra com o motivo em `docs/decisions/`.
 19. **Dois relógios falsos, nenhum em produção.** `SEATLINE_FAKE_NOW` congela o relógio nos testes (T1). `SEATLINE_DEMO_START` desloca o relógio para a casa de exemplo estar sempre no meio de um jantar (T8). O domínio recebe o instante por parâmetro e nunca lê o relógio.
-20. **Vídeo por captura de quadros do Chrome (CDP) e `ffmpeg` do sistema, dentro de um teste do Playwright.** Alternativa: `recordVideo` do Playwright (pede o `ffmpeg` dele, que não está baixado neste Mac) ou um script à parte (segunda linguagem).
-21. **Build e teste de navegador com fila própria.** `vez seatline 1` na frente de `npm run build` e do Playwright, porque escrevem em `public/build` e sobem servidor.
+20. **Vídeo pela gravação do próprio Playwright** (`recordVideo`, WebM), no CI. Alternativa: quadros do Chrome montados com `ffmpeg` (mais código para o mesmo resultado).
+21. **Build e teste de navegador com fila própria.** `npm run build` e o Playwright não rodam ao mesmo tempo, porque escrevem em `public/build` e sobem servidor.
 22. **Tema por cookie, escuro por padrão.** O servidor escreve `data-theme` no `<html>` a partir do cookie `theme` (`dark` ou `light`, fora da cifra de cookies e validado); sem cookie, escuro. O botão de tema é um formulário comum (`POST /tema`), que funciona sem JavaScript e sem script inline. Alternativa: seguir `prefers-color-scheme` (a maioria dos navegadores pede claro, e a ficha manda abrir no escuro) ou guardar no `localStorage` (pisca na carga e pede script antes da pintura). Em `site/`, que não tem servidor, o controle é um campo marcável lido por CSS (`:has`), com a escolha guardada por um script pequeno.
 23. **A matriz de telas num teste só.** `e2e/layout.spec.ts` percorre a lista de telas de `e2e/support/screens.ts` em cada largura, tema e preferência de movimento; os três navegadores são os projetos do `playwright.config.ts`, onde as larguras também ficam. Alternativa: um projeto por combinação (72 projetos, e cada teste de fluxo rodaria 72 vezes).
 
@@ -249,7 +254,7 @@ Cada uma com a alternativa descartada e o motivo.
 | Banco ocupado (SQLite) | WAL, `busy_timeout` de 5 s e `BEGIN IMMEDIATE`; passou disso, erro com mensagem e log |
 | Impasse (PostgreSQL 40P01 e 40001, MySQL 1213) | a transação é repetida até 3 vezes |
 | Grupo fica além do previsto | segura a mesa enquanto livre; colidiu com reserva, alerta e oferta de mover |
-| Mesa ou junção desativada com reservas | lista as afetadas; as reservas continuam valendo até a recepção mover |
+| Mesa ou junção desativada com reservas | lista as afetadas; as reservas continuam valendo nela; a recepção move cada uma pela lista de Reservas, em qualquer dia |
 | Bloqueio sobre reservas existentes | lista as reservas; nada é cancelado sozinho |
 | Casa recém-instalada, sem mesas ou turnos | `/reservar` diz que a casa ainda não abriu reservas; o painel leva o gerente ao editor e aos ajustes |
 | Estimativa sem histórico | permanência configurada com folga, marcada como inicial |
@@ -265,13 +270,31 @@ Só em `127.0.0.1`. Quem sobe, encerra pelo PID, em `finally`, e confere no fim.
 | 4370 | `composer dev` (servidor e agendador) |
 | 4371 | PostgreSQL de teste (`seatline:with-postgres`) |
 | 4372 | servidor do teste de navegador (padrão de `E2E_PORT`) |
-| 4373 | servidor do teste de navegador da segunda tarefa em paralelo |
+| 4373 | servidor do teste de navegador da página `site/` |
 | 4374 | `site/` servido para o teste da página |
-| 4375 a 4379 | livres |
+| 4375 a 4382 | as outras casas do teste de navegador (`e2e/support/scenarios.ts`) |
 
 ## Desenho
 
-O desenho é o da ficha **`seatline`** de `../programa/DESIGN.md` (linha do projeto na tabela da seção 2 e ficha na seção 3), junto com o que a seção 3 diz que vale para todos. A ficha manda em cores, medidas, tipografia, componentes, composição, movimento e celular. Este documento não repete os valores nem cria outra identidade: se a ficha mudar, vale a ficha. Se o time achar a ficha errada, registra em `docs/decisions/` e leva a quem cuida dela; não corrige por conta própria na tela.
+Esta é a ficha de desenho do projeto: cores, medidas, tipografia, componentes, composição, movimento e celular. Os valores estão em `resources/css/app.css`. Quem achar a ficha errada registra em `docs/decisions/` antes de mudar a tela.
+
+**Ideia.** O salão à noite, visto de cima. Mesa ocupada fica acesa, mesa livre fica apagada. A fila de espera fica onde ela fica de verdade: na porta. Embaixo, o relógio da noite, um controle deslizante com passo de 10 minutos.
+
+| Papel | Claro | Escuro (padrão) |
+|---|---|---|
+| fundo | `#F7F5EE` | `#0E1F18` |
+| texto | `#14251D` | `#F3EFE3` |
+| texto suave | `#4A5A50` | `#B5BFB4` |
+| destaque | `#14553A` | `#C9A227` |
+| sobre o destaque | `#FFFFFF` | `#1A1405` |
+| linha | `#D5D2C4` | `#2B4034` |
+
+- **Letra.** Bodoni Moda 600: 44 px no cartão de menu, 22 px nos títulos. O resto é a letra do sistema.
+- **Mesa.** Contorno de latão de 1,5 px (`#C9A227` no escuro, `#8A6D00` no claro). Acesa, é preenchida com a cor de texto. Sem sombra e sem brilho difuso. Todo estado tem sinal além da cor.
+- **Relógio.** Anda arrastando, pelas setas (10 min) e por Page Up e Page Down (1 h), e lê a hora em palavras. Mover troca as mesas sem transição; soltar assenta em 120 ms.
+- **Composição.** A planta é a tela. À esquerda, a porta, com a fila em coluna estreita. Embaixo, o relógio, com as reservas presas nele. Tocar numa mesa troca a porta pela ficha da mesa. A navegação é um cartão de menu em pé no canto da planta, com Salão, Reservas e Relatório. Tabela só em Reservas.
+- **Celular.** A planta anda com o dedo, pelas setas e por botões de direção. A fila é uma gaveta que sobe do rodapé, e o relógio fica preso embaixo.
+- **Página do projeto.** A primeira dobra é a planta à noite. Depois, nesta ordem: reserva, fila de espera, a mesa vira, relatório da noite. Fecha com o salão vazio às 23h30 e o relatório.
 
 O que este projeto acrescenta, porque a ficha não cobre:
 
@@ -279,14 +302,14 @@ O que este projeto acrescenta, porque a ficha não cobre:
 
   | Vista | O que tem |
   |---|---|
-  | Salão (`/painel`) | a planta como tela; a fila na porta, à esquerda; o relógio da noite embaixo, com as reservas presas nele; o cartão de menu em pé sobre a planta mostra a mesa escolhida e as ações dela |
+  | Salão (`/painel`) | a planta como tela; a fila na porta, à esquerda; o relógio da noite embaixo, com as reservas presas nele; o cartão de menu em pé sobre a planta, com o nome da casa e as vistas; a mesa escolhida e as ações dela tomam a coluna da porta |
   | Reservas (`/painel/reservas`) | a única tabela do produto: reservas do dia de serviço, com filtro por estado; criar reserva; as faltas do contato; os bloqueios de datas |
   | Relatório (`/painel/relatorio`) | acerto da estimativa, faltas de reserva e de chamada, avisos da noite com reenviar |
 
   O editor da planta, os ajustes da casa, o cartaz da porta, o tema e a saída ficam num menu aberto pelo nome da casa, no alto. Não há barra lateral nem quarta vista.
 - **Estados de mesa que o produto tem a mais.** A ficha traz livre, reservada com hora, ocupada, virando e fora de uso. No produto, "virando" é o grupo sentado que passou do tempo previsto, e "fora de uso" é a mesa desativada ou bloqueada. O produto acrescenta "chamada" (reservada para um grupo da fila, com a contagem) e "atrasada" (reserva cujo horário passou), que são variações de "reservada com hora" com outro ícone e outro texto, e o aviso de conflito com a reserva seguinte. Todos com sinal além da cor e só com os seis papéis da ficha.
 - **Páginas do cliente.** Reserva, página da reserva, entrada na fila e página da fila são um cartão de menu na largura da tela, com os mesmos tokens e os dois temas. Na página da fila, a posição é o maior elemento.
-- **Planta no celular.** A planta fica numa área que rola nos dois eixos (arrastar com o dedo é a rolagem do próprio navegador), alcançável por teclado, e a fila é a gaveta do rodapé.
+- **Planta no celular.** A planta fica numa área que rola nos dois eixos (arrastar com o dedo é a rolagem do próprio navegador), alcançável por teclado, e a fila é a gaveta do rodapé. Os avisos do salão cabem numa linha que abre ao toque, e sobram pelo menos duas fileiras de mesas com a gaveta ou a ficha aberta.
 - **Ícones.** Só Lucide.
 - **Largura grande.** Em 1920 px a planta cresce; a fila e o cartão não esticam.
 
@@ -296,11 +319,11 @@ O que este projeto acrescenta, porque a ficha não cobre:
 - **Corrida**: `tests/Race`, processos reais, banco em arquivo ou PostgreSQL, sem `RefreshDatabase` (a transação esconderia os dados dos outros processos) e sem `:memory:`. No fim de cada caso roda a mesma conferência: nenhuma mesa com dois quartos iguais, nenhuma reserva com parte dos quartos, nenhum quarto futuro de reserva encerrada, nenhuma mesa com `seated_reservation_id` de reserva que não está `seated`.
 - **Serviços e telas**: Pest com Livewire, em `.env.testing`.
 - **Página (Playwright, TypeScript)**:
-  - Projetos do `playwright.config.ts`: `chromium`, `firefox` e `webkit`, que rodam no CI, e `local`, que usa o Chrome já instalado neste Mac. As larguras (320, 375, 768, 1024, 1440, 1920), os temas e a preferência de movimento também ficam nesse arquivo.
+  - Projetos do `playwright.config.ts`: `chromium`, `firefox` e `webkit`, que rodam no CI, e `media`, que tira os prints. As larguras (320, 375, 768, 1024, 1440, 1920), os temas e a preferência de movimento também ficam nesse arquivo.
   - `e2e/layout.spec.ts` abre cada tela de `e2e/support/screens.ts`, em cada estado, em cada combinação, e reprova com rolagem lateral, texto cortado ou sobreposto, alvo menor que 24 px, menu ou diálogo inalcançável, imagem quebrada, erro no console e contraste abaixo de AA (axe, com as regras de WCAG 2.2 AA). Tela nova entra nessa lista na mesma tarefa em que nasce.
-  - Os testes de fluxo (`smoke`, `booking`, `floor`, `shift`, `waitlist`, `journey`, `site`) rodam nos três navegadores, em 375 e em 1440 px.
+  - Os testes de fluxo (`booking`, `floor`, `shift`, `waitlist`, `journey`, `site`) rodam nos três navegadores, em 375 e em 1440 px.
   - `e2e/support/test.ts` derruba qualquer teste com violação de CSP ou erro de console.
   - Servidor próprio por execução, banco SQLite numa pasta de `mktemp`, perfil do navegador em pasta temporária, sem janela.
-  - `e2e/media/` tira os prints de `docs/evidencias/design/` e grava o vídeo. Não entra na suíte do CI.
-- **Onde roda**: neste Mac, um arquivo de teste por vez, com `--project=local --workers=1`. A matriz completa roda no CI, depois da publicação.
+  - `e2e/media/` tira os prints de `docs/evidencias/design/` e grava o vídeo, no job `media` do CI.
+- **Onde roda**: Pest em qualquer máquina; navegador só no CI, a cada envio.
 - **Estimativa**: `seatline:wait-benchmark`, com semente fixa, também como teste.

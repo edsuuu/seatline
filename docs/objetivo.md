@@ -1,6 +1,6 @@
 # seatline: objetivo
 
-Pedido do dono (23/12/2026): "Reservas e fila de espera para restaurantes". O pedido completo, com limites e direção visual, está em `../programa/pedidos/seatline.md` e vale mais que este documento. O desenho das telas está na ficha `seatline` de `../programa/DESIGN.md`.
+Pedido do dono (23/12/2026): "Reservas e fila de espera para restaurantes". Este documento traz o pedido inteiro já em critérios, com o que fica de fora. O desenho das telas está na seção "Desenho" de `docs/arquitetura.md`, chamada aqui de ficha de desenho.
 
 ## Para quem
 
@@ -28,7 +28,7 @@ Cada um é conferido com sim ou não. O comando ou a evidência de cada critéri
 
 1. Numa cópia limpa do repositório, `composer setup` seguido de `composer dev` deixa a casa de exemplo em `http://127.0.0.1:4370`, com a reserva pública em `/reservar` e o painel em `/painel` (acesso de exemplo impresso pelo comando). Conferido por `php artisan seatline:verify-install`, que faz isso numa pasta temporária.
 2. A casa de exemplo é fictícia: nome inventado, clientes gerados, e-mails em `@example.test`, telefones impossíveis. Em `APP_ENV=production` o semeador de exemplo se recusa a rodar.
-3. Instalação de verdade: com o banco vazio e `APP_ENV=production`, `php artisan migrate --force` e `php artisan seatline:install` criam a casa (nome e fuso) e o primeiro gerente. A senha é digitada, nunca impressa nem gravada em log. Depois disso o gerente entra em `/painel`, e `/reservar` abre sem erro e diz por escrito que a casa ainda não abriu reservas. `php artisan seatline:user` cria os outros acessos.
+3. Instalação de verdade: com o banco vazio e `APP_ENV=production`, `php artisan migrate --force` e `php artisan seatline:install` criam a casa (nome e fuso) e o primeiro gerente. A senha é digitada, nunca impressa nem gravada em log. Depois disso o gerente entra em `/painel`, e `/reservar` abre sem erro e diz por escrito que a casa ainda não abriu reservas. `php artisan seatline:user` cria os outros acessos e troca a senha, o que encerra as sessões abertas daquele acesso.
 
 ### Reservar
 
@@ -75,8 +75,8 @@ Cada um é conferido com sim ou não. O comando ou a evidência de cada critéri
 
 ### Turno
 
-35. O painel tem três vistas. **Salão**: a planta, a fila na porta e o relógio da noite com as reservas presas nele (escolher uma mesa mostra só as dela). **Reservas**: a tabela do dia, com quem chega, quem atrasou, quem está sentado, cancelamentos e faltas. **Relatório** (critério 41). Ações: sentar, liberar mesa, mover de mesa, mudar número de pessoas, cancelar, marcar não comparecimento, sentar grupo sem reserva e criar reserva. A reserva criada pela recepção (telefone) não tem o máximo do link nem a antecedência mínima, aceita a escolha da mesa e passa pela mesma chave única.
-36. Reserva sem chegada: depois do horário aparece como atrasada; vencida a tolerância, vira não comparecimento e libera a mesa (automático ou manual, configurável). A próxima reserva do mesmo contato mostra, em Reservas, quantas faltas ele tem.
+35. O painel tem três vistas. **Salão**: a planta, a fila na porta e o relógio da noite com as reservas presas nele (escolher uma mesa mostra só as dela). **Reservas**: a tabela do dia, com quem chega, quem atrasou, quem está sentado, cancelamentos e faltas. **Relatório** (critério 41). Ações: sentar, liberar mesa, mover de mesa, mudar número de pessoas, cancelar, marcar não comparecimento, sentar grupo sem reserva e criar reserva. Mover e mudar o número de pessoas valem para qualquer dia, pela lista de Reservas. A reserva criada pela recepção (telefone) não tem o máximo do link nem a antecedência mínima, aceita a escolha da mesa e passa pela mesma chave única.
+36. Reserva sem chegada: depois do horário aparece como atrasada; vencida a tolerância, vira não comparecimento e libera a mesa (automático ou manual, configurável). Com outro grupo ainda na mesa dela, a falta automática espera: a tolerância conta da saída desse grupo. A recepção marca à mão quando quiser. A próxima reserva do mesmo contato mostra, em Reservas, quantas faltas ele tem.
 37. Grupo que fica além do previsto continua segurando a mesa enquanto ela estiver livre. Quando isso colide com a reserva seguinte, o painel avisa antes do horário e oferece mover a reserva para outra mesa livre.
 38. Bloqueio por data ou por turno: o período some da reserva pública. Ao criar o bloqueio, as reservas que já existem no período são listadas para a recepção resolver.
 39. Avisos: lista com destinatário, texto e estado (enviado, falhou, só link). Falha de envio não derruba a reserva; o aviso é tentado até 5 vezes, com intervalo crescente (1, 5, 15 e 60 min), e pode ser reenviado à mão. Dois processos nunca entregam o mesmo aviso duas vezes.
@@ -94,7 +94,7 @@ Cada um é conferido com sim ou não. O comando ou a evidência de cada critéri
 
 46. Toda tela do produto e toda página de `site/` têm teste no Playwright, em Chromium, Firefox e WebKit, a 320, 375, 768, 1024, 1440 e 1920 px, nos dois temas, com e sem `prefers-reduced-motion`. Reprova: rolagem lateral, texto cortado ou sobreposto, alvo de toque menor que 24 px, menu ou diálogo inalcançável no celular, imagem quebrada, erro no console, contraste abaixo de AA (medido com o axe). O teste fica no repositório e roda no CI.
 47. Cada tela tem os estados vazio, carregando, erro, sucesso, texto longo e muitos dados. Uso completo por teclado (inclusive planta, relógio da noite e editor), foco visível e `prefers-reduced-motion` respeitado. Os dois temas existem em todas as telas, com o escuro por padrão. Prints em `docs/evidencias/design/`.
-48. As telas seguem a ficha `seatline` de `../programa/DESIGN.md`: os seis papéis de cor nos dois temas, as medidas, os componentes, o movimento e a composição (a planta é a tela, a fila fica na porta à esquerda, o relógio da noite embaixo, três vistas no alto; no celular a planta é arrastável, a fila é uma gaveta e o relógio fica preso embaixo). Quem revisa põe a tela ao lado da ficha.
+48. As telas seguem a ficha de desenho (`docs/arquitetura.md`, seção "Desenho"): os seis papéis de cor nos dois temas, as medidas, os componentes, o movimento e a composição (a planta é a tela, a fila fica na porta à esquerda, o relógio da noite embaixo, três vistas no alto; no celular a planta é arrastável, a fila é uma gaveta e o relógio fica preso embaixo). Quem revisa põe a tela ao lado da ficha.
 
 ### Repositório e página
 
@@ -119,6 +119,5 @@ Cada um é conferido com sim ou não. O comando ou a evidência de cada critéri
 
 ## Depende do dono ou de terceiros
 
-- Publicar no GitHub e no GitHub Pages. O CI só roda depois disso, e é ele que prova o MySQL e a matriz dos três navegadores.
 - Credenciais de WhatsApp, SMS e de um servidor de e-mail real.
 - Conferir num celular físico. Neste Mac a conferência é por navegador, um caso por vez.
