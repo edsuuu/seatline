@@ -95,16 +95,16 @@ export default () => ({
         const holds = JSON.parse(table.dataset.holds);
         const current = holds.find(([from, until]) => from <= slot && slot < until);
         if (current !== undefined) {
-            return { state: 'seated', sign: 'ocupada', words: `ocupada, reserva das ${current[4]}`, reservationId: current[2] };
+            return { state: 'seated', sign: 'ocupada', words: `ocupada, reserva das ${current[4]}, ${table.dataset.seats}`, reservationId: current[2] };
         }
         if (table.dataset.outOfUse === 'yes') {
-            return { state: 'out_of_use', sign: 'fora', words: 'fora de uso', reservationId: null };
+            return { state: 'out_of_use', sign: 'fora', words: `fora de uso, ${table.dataset.seats}`, reservationId: null };
         }
         const next = holds.find(([from, , , isAhead]) => from > slot && isAhead);
 
         return next === undefined
-            ? { state: 'free', sign: 'livre', words: 'livre', reservationId: null }
-            : { state: 'reserved', sign: next[4], words: `reservada às ${next[4]}`, reservationId: next[2] };
+            ? { state: 'free', sign: 'livre', words: `livre, ${table.dataset.seats}`, reservationId: null }
+            : { state: 'reserved', sign: next[4], words: `${next[4]}, reservada, ${table.dataset.seats}`, reservationId: next[2] };
     },
 
     async open(event) {
@@ -117,9 +117,11 @@ export default () => ({
     },
 
     async close() {
+        // O botão que chama sai da página com a ficha, e com ele o $root: a referência é guardada antes.
         const tableId = this.$wire.tableId;
+        const root = this.$root;
         await this.$wire.close();
-        this.$root.querySelector(`[data-table-id="${tableId}"]`)?.focus();
+        root.querySelector(`[data-table-id="${tableId}"]`)?.focus();
     },
 
     walk(event) {
