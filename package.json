@@ -4,7 +4,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "e2e": "playwright test --project=chromium --project=firefox --project=webkit",
+        "e2e": "playwright test --project=chromium && playwright test --project=firefox && playwright test --project=webkit",
         "shots": "playwright test --project=media --workers=1"
     },
     "devDependencies": {

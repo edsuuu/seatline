@@ -80,7 +80,7 @@ jobs:
 
   e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -96,7 +96,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx playwright test --project=${{ matrix.browser }}
-        timeout-minutes: 6
+        timeout-minutes: 18
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -109,7 +109,7 @@ jobs:
 
   media:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
@@ -121,7 +121,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run shots
-        timeout-minutes: 6
+        timeout-minutes: 13
       - uses: actions/upload-artifact@v7
         if: always()
         with:

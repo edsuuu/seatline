@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domain\FloorPlan;
 use App\Models\DiningTable;
 use App\Models\ServicePeriod;
 use App\Models\TableCombination;
@@ -18,20 +19,20 @@ use RuntimeException;
  */
 final class DatabaseSeeder extends Seeder
 {
-    /** @var list<array{string, string, int, int, int, int, int, int}> mesa, forma, x, y, largura, altura, mínimo e máximo de lugares */
+    /** @var list<array{string, string, int, int, int, int}> mesa, forma, x, y, mínimo e máximo de lugares */
     private const array TABLES = [
-        ['1', 'round', 60, 60, 72, 72, 1, 2],
-        ['2', 'round', 200, 60, 72, 72, 1, 2],
-        ['3', 'round', 340, 60, 72, 72, 1, 2],
-        ['4', 'square', 60, 200, 88, 88, 2, 4],
-        ['5', 'square', 200, 200, 88, 88, 2, 4],
-        ['6', 'square', 340, 200, 88, 88, 2, 4],
-        ['7', 'square', 480, 200, 88, 88, 2, 4],
-        ['8', 'rect', 60, 350, 150, 88, 4, 6],
-        ['9', 'rect', 270, 350, 150, 88, 4, 6],
-        ['10', 'rect', 480, 350, 180, 88, 6, 8],
-        ['11', 'round', 480, 60, 72, 72, 1, 2],
-        ['12', 'round', 620, 60, 72, 72, 1, 2],
+        ['1', 'round', 60, 50, 1, 2],
+        ['2', 'round', 200, 50, 1, 2],
+        ['3', 'round', 340, 50, 1, 2],
+        ['4', 'square', 60, 200, 2, 4],
+        ['5', 'square', 200, 200, 2, 4],
+        ['6', 'square', 340, 200, 2, 4],
+        ['7', 'square', 480, 200, 2, 4],
+        ['8', 'rect', 60, 370, 4, 6],
+        ['9', 'rect', 290, 370, 4, 6],
+        ['10', 'rect', 510, 370, 6, 8],
+        ['11', 'round', 480, 50, 1, 2],
+        ['12', 'round', 620, 50, 1, 2],
     ];
 
     public function run(): void
@@ -48,8 +49,8 @@ final class DatabaseSeeder extends Seeder
 
         Venue::factory()->create([
             'fixtures' => [
-                ['label' => 'Balcão', 'x' => 620, 'y' => 200, 'width' => 60, 'height' => 110],
-                ['label' => 'Entrada', 'x' => 0, 'y' => 200, 'width' => 24, 'height' => 100],
+                ['label' => 'Balcão', 'x' => 640, 'y' => 190, 'width' => 70, 'height' => 120],
+                ['label' => 'Entrada', 'x' => 0, 'y' => 200, 'width' => 26, 'height' => 100],
             ],
         ]);
 
@@ -58,7 +59,8 @@ final class DatabaseSeeder extends Seeder
             ServicePeriod::query()->create(['weekday' => $weekday, 'name' => 'Jantar', 'opens_at' => 18 * 60, 'closes_at' => 60, 'last_seating_minutes' => 90]);
         }
 
-        foreach (self::TABLES as [$label, $shape, $x, $y, $width, $height, $minimum, $maximum]) {
+        foreach (self::TABLES as [$label, $shape, $x, $y, $minimum, $maximum]) {
+            [$width, $height] = FloorPlan::size($shape, $maximum);
             DiningTable::query()->create([
                 'label' => $label, 'shape' => $shape, 'x' => $x, 'y' => $y, 'width' => $width, 'height' => $height,
                 'min_seats' => $minimum, 'max_seats' => $maximum,

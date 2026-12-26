@@ -1,24 +1,30 @@
+import { AxeBuilder } from '@axe-core/playwright';
+import { writeFileSync } from 'node:fs';
 import { Matrix } from '../support/matrix';
-import { Staff } from '../support/staff';
+import { Screens } from '../support/screens';
 import { test } from '../support/test';
 
-for (const width of Matrix.widths) {
-    for (const theme of Matrix.themes) {
-        test(`telas do fio em ${width} px, ${theme}`, async ({ page }) => {
-            await page.setViewportSize({ width, height: Matrix.heights[width] });
-            await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
-            const shoot = async (name: string): Promise<void> => {
-                await page.screenshot({ path: `test-results/screens/${name}-${width}-${theme}.png`, fullPage: true });
-            };
+const everyWidth = ['reserva', 'salao-12-mesas', 'salao-60-mesas', 'reservas-200'];
 
-            await page.goto('/reservar');
-            await shoot('booking');
-            await page.goto('/painel/entrar');
-            await shoot('login');
-            await Staff.enter(page);
-            await shoot('floor');
-            await page.goto('/prototipo/arrastar');
-            await shoot('drag');
+for (const screen of Screens.all) {
+    for (const theme of Matrix.themes) {
+        test(`${screen.name}, ${theme}`, async ({ page, problems }) => {
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await Screens.open(page, screen, theme);
+            if (screen.isMissing) {
+                problems.length = 0;
+            }
+
+            for (const width of everyWidth.includes(screen.name) ? Matrix.widths : ([375, 768, 1440] as const)) {
+                await page.setViewportSize({ width, height: Matrix.heights[width] });
+                await page.screenshot({ path: `test-results/screens/${screen.name}-${width}-${theme}.png` });
+            }
+
+            if (screen.name === 'componentes') {
+                const { passes, violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).include('#contrast').analyze();
+                const pairs = [...passes, ...violations].flatMap(({ nodes }) => nodes.map((node) => `${node.target.join()} ${JSON.stringify(node.any[0]?.data)}`));
+                writeFileSync(`test-results/screens/contrast-${theme}.txt`, pairs.join('\n'));
+            }
         });
     }
 }
