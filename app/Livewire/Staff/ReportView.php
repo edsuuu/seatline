@@ -8,31 +8,46 @@ use App\Services\Shift\ShiftBoardService;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
-/**
- * Só os totais. Os avisos com reenviar e o detalhe entram na etapa das telas da fila.
- */
 final class ReportView extends Component
 {
+    // Com menos casos que isto, a porcentagem diz mais do que se sabe.
+    private const int ENOUGH_CASES = 10;
+
+    /**
+     * @param  array<string, int>  $totals
+     * @return array<string, mixed>
+     */
+    private function periodView(string $title, array $totals): array
+    {
+        $cases = $totals['quoted_waits'];
+        $inside = $totals['quoted_waits_inside'];
+
+        return [
+            'title' => $title,
+            'accuracy' => $cases === 0 ? null : "{$inside} de {$cases}",
+            'accuracyNote' => match (true) {
+                $cases === 0 => 'Ainda não houve espera para medir.',
+                $cases < self::ENOUGH_CASES => 'esperas terminaram dentro da faixa mostrada na entrada. São poucos casos para tirar conclusão.',
+                default => 'esperas terminaram dentro da faixa mostrada na entrada, '.round(100 * $inside / $cases).'%.',
+            },
+            'lines' => [
+                ['label' => 'Reservas', 'value' => $totals['reservations']],
+                ['label' => 'Reservas em que ninguém veio', 'value' => $totals['no_shows']],
+                ['label' => 'Grupos chamados da fila', 'value' => $totals['calls']],
+                ['label' => 'Chamadas em que ninguém veio', 'value' => $totals['call_no_shows']],
+            ],
+        ];
+    }
+
     public function render(ShiftBoardService $shiftBoardService): View
     {
         $report = $shiftBoardService->report();
-        $periods = [];
-        foreach (is_null($report) ? [] : ['Esta noite' => $report['tonight'], 'Últimos 30 dias' => $report['last_days']] as $title => $totals) {
-            $periods[] = [
-                'title' => $title,
-                'lines' => [
-                    ['label' => 'Reservas', 'value' => (string) $totals['reservations']],
-                    ['label' => 'Reservas em que ninguém veio', 'value' => (string) $totals['no_shows']],
-                    ['label' => 'Grupos chamados da fila', 'value' => (string) $totals['calls']],
-                    ['label' => 'Chamadas em que ninguém veio', 'value' => (string) $totals['call_no_shows']],
-                    [
-                        'label' => 'Esperas dentro da faixa mostrada',
-                        'value' => $totals['quoted_waits'] === 0 ? 'nenhum caso' : "{$totals['quoted_waits_inside']} de {$totals['quoted_waits']}",
-                    ],
-                ],
-            ];
-        }
 
-        return view('livewire.staff.report-view', ['periods' => $periods]);
+        return view('livewire.staff.report-view', [
+            'periods' => is_null($report) ? [] : [
+                $this->periodView('Esta noite', $report['tonight']),
+                $this->periodView('Últimos 30 dias', $report['last_days']),
+            ],
+        ]);
     }
 }
