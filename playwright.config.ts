@@ -35,7 +35,8 @@ export default defineConfig({
         { name: 'media', testMatch: 'media/**/*.spec.ts', use: devices['Desktop Chrome'] },
     ],
     webServer: {
-        command: `php -r "touch('${database}');" && php artisan migrate --force --seed && php artisan serve --no-reload --host=127.0.0.1 --port=${port}`,
+        // Sem artisan serve: ele põe o servidor em outro grupo de processos, e o Playwright não consegue encerrar.
+        command: `touch '${database}' && php artisan migrate --force --seed && cd public && exec php -S 127.0.0.1:${port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
         url: `http://127.0.0.1:${port}/up`,
         reuseExistingServer: false,
         stdout: 'ignore',

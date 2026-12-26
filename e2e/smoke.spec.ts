@@ -16,7 +16,9 @@ for (const width of Matrix.flowWidths) {
 
             await page.goto('/reservar');
             await expectNoSidewaysScroll(page);
+            const updated = page.waitForResponse('**/livewire-*/update');
             await page.getByLabel('Pessoas').fill('3');
+            await updated;
             const time = page.getByRole('group', { name: 'Jantar' }).getByRole('radio').first();
             await time.check();
             await page.getByLabel('Nome').fill(guest);
