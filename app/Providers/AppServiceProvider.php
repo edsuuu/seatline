@@ -32,5 +32,27 @@ final class AppServiceProvider extends ServiceProvider
         if ($fakeNow !== '' && ! $this->app->isProduction()) {
             Carbon::setTestNow(Carbon::parse($fakeNow));
         }
+
+        $demoStart = (string) config('seatline.demo_start');
+        if ($demoStart !== '' && ! $this->app->isProduction()) {
+            $this->startDemoClock(Carbon::parse($demoStart));
+        }
+    }
+
+    /**
+     * O relógio parte de $start e anda no passo normal. O servidor, o agendador e os comandos precisam ver a mesma hora:
+     * o instante real em que o primeiro deles começou é a data de um arquivo vazio.
+     */
+    private function startDemoClock(Carbon $start): void
+    {
+        $marker = storage_path("framework/demo-clock-{$start->getTimestamp()}");
+        if (! file_exists($marker)) {
+            touch($marker);
+        }
+
+        $offset = $start->getTimestamp() - (int) filemtime($marker);
+        Carbon::setTestNow(fn (Carbon $now): Carbon => $now->addSeconds($offset));
+        // Com o relógio no passado, um cookie de sessão com validade já nasceria vencido.
+        config(['session.expire_on_close' => true]);
     }
 }

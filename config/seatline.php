@@ -6,6 +6,9 @@ return [
     // Congela o relógio nos testes. Ignorado em produção.
     'fake_now' => env('SEATLINE_FAKE_NOW'),
 
+    // Faz o relógio partir desta hora e andar dali, para a casa de exemplo estar no meio do jantar. Ignorado em produção.
+    'demo_start' => env('SEATLINE_DEMO_START'),
+
     // Senha do acesso de exemplo. Vazia: o semeador gera uma e imprime.
     'demo_password' => env('SEATLINE_DEMO_PASSWORD'),
 
