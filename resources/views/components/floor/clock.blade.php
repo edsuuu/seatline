@@ -5,7 +5,7 @@
         @if (! is_null($clock['selectedLabel'])) <span class="hidden text-note text-ink-soft sm:block">Só as reservas da mesa {{ $clock['selectedLabel'] }}</span> @endif
         <button type="button" class="button" x-ref="clockReturn" x-on:click="returnToNow" hidden>Voltar para agora</button>
     </div>
-    <svg class="clock-marks" width="100%" height="52" aria-hidden="true">
+    <svg class="clock-marks max-md:-mt-4" width="100%" height="52" aria-hidden="true">
         @foreach ($clock['pins'] as $pin)
             <line x1="{{ $pin['x'] }}%" x2="{{ $pin['x'] }}%" y1="52" y2="{{ $pin['top'] }}" />
             <circle cx="{{ $pin['x'] }}%" cy="{{ $pin['top'] }}" r="4" />

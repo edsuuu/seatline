@@ -107,7 +107,7 @@ for (const width of [320, 375] as const) {
         const line = page.getByRole('button', { name: 'Mesa 1 passou do previsto' });
         const visibleRows = (): Promise<number> => page.evaluate(() => {
             const area = document.querySelector('[data-plan-scroll]')!.getBoundingClientRect();
-            const rows = [...document.querySelectorAll('.plan .number')].map((number) => number.getBoundingClientRect()).filter(({ top, bottom }) => top >= area.top && bottom <= area.bottom);
+            const rows = [...document.querySelectorAll('.plan .sign')].map((sign) => sign.getBoundingClientRect()).filter(({ top, bottom }) => top >= area.top && bottom <= area.bottom);
 
             return new Set(rows.map(({ top }) => Math.round(top / 20))).size;
         });

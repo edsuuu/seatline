@@ -54,7 +54,7 @@ for (const [index, width] of Matrix.flowWidths.entries()) {
     test(`a reserva de outro dia muda de mesa e de tamanho só com o teclado, em ${width} px`, async ({ page }) => {
         await page.setViewportSize({ width, height: Matrix.heights[width] });
         const date = ['2026-11-18', '2026-11-19'][index];
-        await Staff.enter(page, Scenarios.url('demo'), `/painel/reservas/nova?dia=${date}`, 'recepcao');
+        await Staff.enter(page, Scenarios.url('demo'), `/painel/reservas/nova?dia=${date}`);
         await page.locator('input[name=startSlot]').first().check();
         await page.getByLabel('Nome', { exact: true }).fill(`Muda ${width}`);
         await page.getByRole('button', { name: 'Criar reserva' }).click();

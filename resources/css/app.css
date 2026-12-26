@@ -299,7 +299,7 @@
 
     /* No celular a planta fica com altura para duas fileiras de mesas, mesmo com aviso e com a gaveta ou a ficha aberta. */
     .floor {
-        @apply grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(min(14rem,35dvh),1fr)_auto_auto] lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto];
+        @apply grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(min(15.5rem,39dvh),1fr)_auto_auto] lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto];
     }
 
     .stage {
@@ -485,7 +485,7 @@
 
     /* Relógio da noite. As marcas ficam recuadas meia bolinha para baterem com o valor da faixa. */
     .clock-marks {
-        @apply block w-full overflow-visible px-3.5;
+        @apply pointer-events-none block w-full overflow-visible px-3.5;
     }
 
     .clock-marks line {
