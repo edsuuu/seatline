@@ -40,12 +40,42 @@ final class TableHoldService
     }
 
     /**
+     * Quartos ocupados entre dois quartos, com os dois incluídos.
+     *
+     * @return array<int, array<int, true>>
+     */
+    public function busy(int $firstSlot, int $lastSlot): array
+    {
+        $busy = [];
+        foreach (DB::table('table_slots')->whereBetween('slot', [$firstSlot, $lastSlot])->get(['table_id', 'slot']) as $row) {
+            $busy[(int) $row->table_id][(int) $row->slot] = true;
+        }
+
+        return $busy;
+    }
+
+    /**
+     * Quartos que já não importam para ninguém. O histórico fica em reservations.
+     */
+    public function forgetBefore(int $slot): int
+    {
+        return DB::table('table_slots')->where('slot', '<', $slot)->delete();
+    }
+
+    /**
+     * Mesas de uma reserva que ainda não sentou: as do último quarto dela. Os quartos passados podem ser de outra
+     * mesa, quando a reserva atrasada foi movida.
+     *
      * @return list<int>
      */
     public function tableIds(int $reservationId): array
     {
         $tableIds = [];
-        $rows = DB::table('table_slots')->where('reservation_id', $reservationId)->distinct()->orderBy('table_id')->pluck('table_id');
+        $rows = DB::table('table_slots')
+            ->where('reservation_id', $reservationId)
+            ->where('slot', DB::table('table_slots')->where('reservation_id', $reservationId)->max('slot'))
+            ->orderBy('table_id')
+            ->pluck('table_id');
         foreach ($rows as $tableId) {
             $tableIds[] = (int) $tableId;
         }

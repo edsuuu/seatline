@@ -12,5 +12,8 @@ return [
     'limits' => [
         'login_per_minute' => (int) env('SEATLINE_LOGIN_PER_MINUTE', 5),
         'wrong_link_per_hour' => (int) env('SEATLINE_WRONG_LINK_PER_HOUR', 20),
+        'booking_per_hour' => (int) env('SEATLINE_BOOKING_PER_HOUR', 30),
+        'join_per_hour_address' => (int) env('SEATLINE_JOIN_PER_HOUR_ADDRESS', 120),
+        'join_per_hour_session' => (int) env('SEATLINE_JOIN_PER_HOUR_SESSION', 3),
     ],
 ];

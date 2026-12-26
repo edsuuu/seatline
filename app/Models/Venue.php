@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\SeatingPlan;
 use App\Domain\SlotClock;
 use Database\Factories\VenueFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -18,6 +20,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $min_notice_minutes
  * @property int $horizon_days
  * @property int $max_party_online
+ * @property int $cancel_until_minutes
+ * @property int $reservation_tolerance_minutes
+ * @property int $call_tolerance_minutes
+ * @property bool $auto_no_show
+ * @property int $max_active_per_contact
+ * @property int $retention_days
+ * @property int|null $last_tick_at
  * @property int $stay_minutes_small
  * @property int $stay_minutes_medium
  * @property int $stay_minutes_large
@@ -37,14 +46,34 @@ final class Venue extends Model
         return new SlotClock($this->timezone);
     }
 
+    public function businessDate(int $timestamp): string
+    {
+        return $this->clock()->businessDate($timestamp, ServicePeriod::forDomain());
+    }
+
     public function staySlots(int $partySize): int
     {
-        return SlotClock::slotsFor(match (true) {
-            $partySize <= 2 => $this->stay_minutes_small,
-            $partySize <= 4 => $this->stay_minutes_medium,
-            $partySize <= 6 => $this->stay_minutes_large,
-            default => $this->stay_minutes_xlarge,
-        });
+        return SlotClock::slotsFor($this->stayMinutes()[SeatingPlan::band($partySize)]);
+    }
+
+    /**
+     * Permanência configurada por faixa de tamanho, na ordem de SeatingPlan::band().
+     *
+     * @return array{int, int, int, int}
+     */
+    public function stayMinutes(): array
+    {
+        return [$this->stay_minutes_small, $this->stay_minutes_medium, $this->stay_minutes_large, $this->stay_minutes_xlarge];
+    }
+
+    /**
+     * Dia do calendário e hora de um quarto, por extenso: "sexta-feira, 13 de novembro, 20:00".
+     */
+    public function whenLabel(int $slot): string
+    {
+        $clock = $this->clock();
+
+        return Carbon::parse($clock->localDate($slot * SlotClock::SLOT_SECONDS))->isoFormat('dddd, D [de] MMMM').', '.$clock->timeLabel($slot);
     }
 
     /**

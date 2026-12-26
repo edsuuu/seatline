@@ -51,6 +51,78 @@ final class BookingException extends RuntimeException
         return new self("Mesa {$label} tem outra reserva antes das {$startsAt}. Espere ou mova.");
     }
 
+    public static function tableTaken(): self
+    {
+        return new self('A mesa acabou de ser ocupada. Escolha outra.');
+    }
+
+    public static function tableReservedAt(string $label, string $startsAt): self
+    {
+        return new self("Mesa {$label} tem reserva às {$startsAt}, antes de a permanência terminar.");
+    }
+
+    public static function unitUnavailable(): self
+    {
+        return new self('Esta mesa ou junção não está em uso. Escolha outra.');
+    }
+
+    public static function partyDoesNotFit(string $label, int $maximum): self
+    {
+        return new self("Mesa {$label} recebe até {$maximum} pessoas. Mova para uma maior.");
+    }
+
+    public static function noUnitForParty(int $partySize): self
+    {
+        return new self("A casa não tem mesa para {$partySize} pessoas. Fale com a recepção.");
+    }
+
+    public static function emptyParty(): self
+    {
+        return new self('Diga quantas pessoas vêm.');
+    }
+
+    public static function contactLimit(int $maximum): self
+    {
+        return new self("Este contato já tem {$maximum} reservas marcadas, o máximo pelo link. Cancele uma ou fale com a casa.");
+    }
+
+    public static function tooManyAttempts(int $minutes): self
+    {
+        return new self("Muitas tentativas. Tente de novo em {$minutes} min ou fale com a casa.");
+    }
+
+    public static function cancelTooLate(int $minutes, ?string $phone): self
+    {
+        $contact = is_null($phone) ? 'Fale com a casa.' : "Ligue para a casa: {$phone}.";
+
+        return new self("O cancelamento pelo link vai até {$minutes} min antes do horário. {$contact}");
+    }
+
+    public static function reservationOver(): self
+    {
+        return new self('O tempo desta reserva já passou. Sente o grupo como sem reserva.');
+    }
+
+    public static function notLateYet(string $startsAt): self
+    {
+        return new self("A reserva é às {$startsAt}. Antes disso, cancele em vez de marcar falta.");
+    }
+
+    public static function calledFromWaitlist(): self
+    {
+        return new self('Este grupo foi chamado da fila. Use a fila para sentar ou desfazer a chamada.');
+    }
+
+    public static function entryChanged(): self
+    {
+        return new self('Este grupo já não está neste ponto da fila. Confira o estado atual.');
+    }
+
+    public static function invalidClosure(): self
+    {
+        return new self('O fim do bloqueio não pode ser antes do começo.');
+    }
+
     public static function failed(): self
     {
         return new self('Não foi possível salvar agora. Tente de novo em instantes.');

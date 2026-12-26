@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * @phpstan-import-type Unit from \App\Domain\SeatingPlan
+ *
  * @property int $id
  * @property string $label
  * @property int $min_seats
@@ -32,6 +34,47 @@ final class DiningTable extends Model
     public $timestamps = false;
 
     protected $guarded = ['id'];
+
+    /**
+     * Mesas e junções. Junção só conta como ativa com todas as mesas dela ativas.
+     *
+     * @return list<Unit>
+     */
+    public static function units(bool $onlyActive = true): array
+    {
+        $units = [];
+        $usable = [];
+        foreach (self::query()->orderBy('id')->get() as $table) {
+            if ($onlyActive && ! $table->is_active) {
+                continue;
+            }
+
+            $usable[$table->id] = true;
+            $units[] = ['table_ids' => [$table->id], 'min_seats' => $table->min_seats, 'max_seats' => $table->max_seats];
+        }
+
+        foreach (TableCombination::query()->with('tables:id')->orderBy('id')->get() as $combination) {
+            $tableIds = [];
+            foreach ($combination->tables->sortBy('id') as $table) {
+                $tableIds[] = $table->id;
+            }
+
+            $isUsable = count($tableIds) > 1 && count(array_intersect_key($usable, array_flip($tableIds))) === count($tableIds);
+            if ($isUsable && ($combination->is_active || ! $onlyActive)) {
+                $units[] = ['table_ids' => $tableIds, 'min_seats' => $combination->min_seats, 'max_seats' => $combination->max_seats];
+            }
+        }
+
+        return $units;
+    }
+
+    /**
+     * @param  list<int>  $tableIds
+     */
+    public static function labelFor(array $tableIds): string
+    {
+        return self::query()->whereKey($tableIds)->orderBy('id')->pluck('label')->implode('+');
+    }
 
     /**
      * @return BelongsTo<Reservation, $this>

@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 final class AppServiceProvider extends ServiceProvider
@@ -17,6 +20,13 @@ final class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict(! $this->app->isProduction());
 
         Gate::define('manage-venue', fn (User $user): bool => $user->role === 'manager');
+
+        RateLimiter::for('booking', fn (Request $request): Limit => Limit::perHour((int) config('seatline.limits.booking_per_hour'))->by("address:{$request->ip()}"));
+        // Na porta todos chegam pelo mesmo endereço: o limite por endereço é alto e o por sessão é que segura o abuso.
+        RateLimiter::for('waitlist-join', fn (Request $request): array => [
+            Limit::perHour((int) config('seatline.limits.join_per_hour_address'))->by("address:{$request->ip()}"),
+            Limit::perHour((int) config('seatline.limits.join_per_hour_session'))->by("session:{$request->session()->getId()}"),
+        ]);
 
         $fakeNow = (string) config('seatline.fake_now');
         if ($fakeNow !== '' && ! $this->app->isProduction()) {

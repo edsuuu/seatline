@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Domain\ReservationStatus;
+use Database\Factories\ReservationFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -27,18 +29,31 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $table_label
  * @property int|null $seated_at
  * @property int|null $left_at
+ * @property int|null $cancelled_at
+ * @property int|null $no_show_at
+ * @property string|null $notes
  */
 final class Reservation extends Model
 {
+    /** @use HasFactory<ReservationFactory> */
+    use HasFactory, HasLinkToken;
+
     public $timestamps = false;
 
     protected $guarded = ['id'];
 
     protected $hidden = ['token_hash', 'token_encrypted', 'idempotency_key', 'contact_hash'];
 
-    public static function findByToken(string $token): ?self
+    /**
+     * Identifica o contato sem guardá-lo de novo. Leva a chave da aplicação porque hash simples de telefone se
+     * descobre testando todos os números.
+     */
+    public static function contactHash(?string $email, ?string $phone): ?string
     {
-        return self::query()->where('token_hash', hash('sha256', $token))->first();
+        $normalized = mb_strtolower(mb_trim((string) $email));
+        $contact = $normalized !== '' ? $normalized : (string) preg_replace('/\D/', '', (string) $phone);
+
+        return $contact === '' ? null : hash_hmac('sha256', $contact, (string) config('app.key'));
     }
 
     /**

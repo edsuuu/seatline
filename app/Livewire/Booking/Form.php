@@ -7,6 +7,7 @@ namespace App\Livewire\Booking;
 use App\Exceptions\BookingException;
 use App\Models\ServicePeriod;
 use App\Models\Venue;
+use App\Services\Access\AttemptLimiter;
 use App\Services\Booking\BookingData;
 use App\Services\Booking\ReservationService;
 use Illuminate\Contracts\View\View;
@@ -49,7 +50,7 @@ final class Form extends Component
         }
     }
 
-    public function confirm(ReservationService $reservationService): void
+    public function confirm(ReservationService $reservationService, AttemptLimiter $attemptLimiter): void
     {
         $venue = Venue::query()->first();
         if (is_null($venue)) {
@@ -84,6 +85,7 @@ final class Form extends Component
         );
 
         try {
+            $attemptLimiter->hit('booking');
             $reservation = $reservationService->book(new BookingData(
                 businessDate: $this->date,
                 startSlot: (int) $this->startSlot,
