@@ -84,8 +84,7 @@ final readonly class WaitlistService
         }
 
         return 1 + WaitlistEntry::query()
-            ->where('business_date', $entry->business_date)
-            ->whereIn('status', [WaitlistStatus::Waiting, WaitlistStatus::Called])
+            ->inLine($entry->business_date)
             ->where('id', '<', $entry->id)
             ->count();
     }
@@ -106,8 +105,7 @@ final readonly class WaitlistService
         $now = now()->getTimestamp();
         $nowSlot = SlotClock::slotAt($now);
         $entries = WaitlistEntry::query()
-            ->where('business_date', $venue->businessDate($now))
-            ->whereIn('status', [WaitlistStatus::Waiting, WaitlistStatus::Called])
+            ->inLine($venue->businessDate($now))
             ->orderBy('id')
             ->get();
 

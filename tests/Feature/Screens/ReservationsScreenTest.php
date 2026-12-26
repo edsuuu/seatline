@@ -7,6 +7,7 @@ use App\Livewire\Staff\ReservationForm;
 use App\Livewire\Staff\ReservationsView;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Services\Booking\ReservationService;
 use Livewire\Livewire;
 
 beforeEach(fn () => $this->actingAs(User::factory()->create()));
@@ -32,6 +33,20 @@ it('opens another day and falls back to today on a broken date', function (): vo
 
     Livewire::test(ReservationsView::class, ['date' => ''])->set('date', '2026-11-14')->assertSee(['sábado, 14 de novembro', 'Nenhuma reserva neste dia'])
         ->set('date', 'amanhã')->assertSet('date', '2026-11-13')->assertSee('20:00');
+});
+
+it('links to the table a group of the night before is still using', function (): void {
+    [$tableId] = $this->openVenue();
+    $last = $this->reserve('23:30');
+    $this->at('23:35');
+    app(ReservationService::class)->seat($last->id);
+    $this->travelTo($this->localTime('2026-11-14 01:05'));
+
+    $view = Livewire::test(ReservationsView::class)->assertSee('Nenhuma reserva neste dia')->set('date', '2026-11-13');
+    expect($view->viewData('rows')[0]['tableId'])->toBe($tableId);
+
+    app(ReservationService::class)->release($last->id);
+    expect($view->refresh()->viewData('rows')[0]['tableId'])->toBeNull();
 });
 
 it('takes a party above the link maximum at the table the staff picks', function (): void {

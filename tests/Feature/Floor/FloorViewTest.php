@@ -61,6 +61,23 @@ it('warns that the seated group runs into the next reservation and moves it', fu
     expect(array_keys($this->heldSlots($coming->id)))->toBe([$second]);
 });
 
+it('frees a table after the service day turned', function (string $time, string $sign): void {
+    [$tableId] = $this->openVenue();
+    $last = $this->reserve('23:30', 5);
+    $this->at('23:35');
+    app(ReservationService::class)->seat($last->id);
+    $this->travelTo($this->localTime($time));
+
+    liveFloor()->call('select', $tableId)->assertSee([$sign, 'Liberar mesa'])->assertDontSee('Sentar sem reserva')
+        ->call('release', $last->id)->assertSee(['Mesa liberada.', 'Sentar sem reserva']);
+
+    expect($last->refresh()->status)->toBe(ReservationStatus::Completed)
+        ->and(DiningTable::query()->sole()->seated_reservation_id)->toBeNull();
+})->with([
+    'depois do fechamento' => ['2026-11-14 01:05', '90 min ocupada'],
+    'na noite seguinte' => ['2026-11-14 20:01', '+18h31 do previsto'],
+]);
+
 it('refuses a broken or empty destination', function (string $tableIds): void {
     $this->openVenue();
     $reservation = $this->reserve('20:00');

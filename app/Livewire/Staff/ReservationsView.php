@@ -64,13 +64,15 @@ final class ReservationsView extends Component
                 continue;
             }
 
+            // Quem está na mesa ou foi chamado está no salão agora, mesmo que o dia dele já tenha virado.
+            $isOnFloor = in_array($row['group'], ['called', 'seated'], true) || ($this->date === $today && in_array($row['group'], ['arriving', 'late'], true));
             $rows[] = [
                 'id' => $row['id'],
                 'time' => $row['time_label'],
                 'name' => $row['guest_name'] ?? 'Grupo sem nome',
                 'party' => Reservation::partyLabel($row['party_size']),
                 'tableLabel' => $row['table_label'],
-                'tableId' => $this->date === $today && in_array($row['group'], ['arriving', 'late', 'called', 'seated'], true) ? $row['table_ids'][0] ?? null : null,
+                'tableId' => $isOnFloor ? $row['table_ids'][0] ?? null : null,
                 'group' => $row['group'],
                 'groupLabel' => self::GROUPS[$row['group']],
                 'pastNoShows' => $row['past_no_shows'],

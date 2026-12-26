@@ -155,7 +155,7 @@ final class WaitQuoteService
         $rows = DB::table('table_slots')
             ->join('reservations', 'reservations.id', '=', 'table_slots.reservation_id')
             ->where('reservations.status', ReservationStatus::Booked->value)
-            ->where('reservations.business_date', $businessDate)
+            ->where('reservations.business_date', '<=', $businessDate)
             ->where('table_slots.slot', '>=', $nowSlot)
             ->distinct()
             ->orderBy('reservations.start_slot')

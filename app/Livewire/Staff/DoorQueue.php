@@ -7,7 +7,6 @@ namespace App\Livewire\Staff;
 use App\Domain\WaitlistStatus;
 use App\Exceptions\BookingException;
 use App\Models\Reservation;
-use App\Models\Venue;
 use App\Models\WaitlistEntry;
 use App\Services\Waitlist\JoinData;
 use App\Services\Waitlist\WaitlistService;
@@ -152,10 +151,9 @@ final class DoorQueue extends Component
      * @param  list<Place>  $queue
      * @return list<array<string, mixed>>
      */
-    private function missedCalls(array $queue, string $businessDate): array
+    private function missedCalls(array $queue): array
     {
         $entries = WaitlistEntry::query()
-            ->where('business_date', $businessDate)
             ->where('status', WaitlistStatus::NoShow)
             ->whereNotNull('reservation_id')
             ->where('closed_at', '>=', now()->getTimestamp() - self::MISSED_CALL_MINUTES * 60)
@@ -185,7 +183,6 @@ final class DoorQueue extends Component
 
     public function render(WaitlistService $waitlistService, WaitQuoteService $waitQuoteService): View
     {
-        $venue = Venue::query()->firstOrFail();
         $queue = $waitlistService->queue();
         $ranges = $waitQuoteService->ranges();
         $tableLabels = Reservation::query()->whereKey(array_filter(array_map(fn (array $place): ?int => $place['entry']->reservation_id, $queue)))->pluck('table_label', 'id');
@@ -212,7 +209,7 @@ final class DoorQueue extends Component
             'called' => $called,
             'waiting' => $shown,
             'hidden' => $hidden,
-            'missed' => $this->missedCalls($queue, $venue->businessDate(now()->getTimestamp())),
+            'missed' => $this->missedCalls($queue),
         ]);
     }
 }

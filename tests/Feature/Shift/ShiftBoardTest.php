@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\DiningTable;
 use App\Models\Notice;
 use App\Models\Venue;
+use App\Services\Booking\BookingData;
 use App\Services\Booking\ReservationService;
 use App\Services\Shift\ShiftBoardService;
 use App\Services\Waitlist\JoinData;
@@ -54,6 +55,47 @@ it('shows any other quarter of the night, past midnight included', function (): 
 
     $this->travelTo($this->localTime('2026-11-14 00:40'));
     expect(board()['business_date'])->toBe('2026-11-13')->and(tableStates())->toBe(['late']);
+});
+
+it('keeps the last group on the floor after closing, when the service day turns', function (): void {
+    [$first] = $this->openVenue(2);
+    $last = $this->reserve('23:30', 5, [$first]);
+    $this->at('23:35');
+    app(ReservationService::class)->seat($last->id);
+
+    $this->travelTo($this->localTime('2026-11-14 01:05'));
+    expect(board()['business_date'])->toBe('2026-11-14')
+        ->and(tableStates())->toBe(['seated', 'free'])
+        ->and(app(ShiftBoardService::class)->reservations('2026-11-14'))->toBe([]);
+
+    $this->travelTo($this->localTime('2026-11-14 01:40'));
+    expect(tableStates())->toBe(['overdue', 'free']);
+});
+
+it('warns about a table forgotten since the night before', function (): void {
+    [$first, $second] = $this->openVenue(2);
+    $forgotten = $this->reserve('23:30', 5, [$first]);
+    $next = app(ReservationService::class)->book(new BookingData(
+        businessDate: '2026-11-14',
+        startSlot: $this->slot('2026-11-14 20:00'),
+        partySize: 2,
+        guestName: 'Bento Prado',
+        source: 'staff',
+        tableIds: [$first],
+    ));
+    $this->at('23:35');
+    app(ReservationService::class)->seat($forgotten->id);
+
+    $this->travelTo($this->localTime('2026-11-14 20:01'));
+    expect(tableStates())->toBe(['overdue', 'free'])->and(board()['conflicts'])->toBe([[
+        'seated_reservation_id' => $forgotten->id,
+        'reservation_id' => $next->id,
+        'free_units' => [['table_ids' => [$second], 'label' => '2']],
+    ]]);
+
+    app(ReservationService::class)->release($forgotten->id);
+    app(ReservationService::class)->seat($next->id);
+    expect(tableStates())->toBe(['seated', 'free'])->and(board()['conflicts'])->toBe([]);
 });
 
 it('warns before the next reservation arrives and says where it can go', function (): void {

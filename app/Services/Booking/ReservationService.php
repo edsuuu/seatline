@@ -419,7 +419,8 @@ final readonly class ReservationService
     }
 
     /**
-     * Chegou cedo, segura também os quartos entre agora e o início.
+     * Chegou cedo, segura também os quartos entre agora e o início. Reserva da noite que acabou de fechar ainda senta:
+     * o fim da permanência é o limite dela.
      *
      * @throws BookingException
      */
@@ -432,7 +433,7 @@ final readonly class ReservationService
 
         $this->transaction('seat', function () use ($reservationId, $isCall, $venue, $now, $nowSlot, $today): void {
             $reservation = $this->transition($reservationId, ReservationStatus::Booked, ReservationStatus::Seated, ['seated_at' => $now], $isCall);
-            if ($reservation->business_date !== $today) {
+            if ($reservation->business_date > $today) {
                 throw BookingException::otherDay();
             }
             if ($reservation->start_slot + $reservation->slot_count <= $nowSlot) {

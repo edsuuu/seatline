@@ -110,3 +110,23 @@ it('shows forty groups without dumping the whole list', function (): void {
         ->assertSee('Grupo 8.')->assertDontSee('Grupo 9.')->assertSee('Mostrar mais 32')
         ->call('toggleAll')->assertSee('Grupo 40.');
 });
+
+it('keeps a call alive when the service day turns before it expires', function (): void {
+    [$first, $second] = $this->openVenue(2);
+    $this->travelTo($this->localTime('2026-11-14 00:58'));
+    [$seated, $missed] = [inLine(), inLine(name: 'Lia Ferro')];
+    app(WaitlistService::class)->call($seated->id, [$first]);
+    app(WaitlistService::class)->call($missed->id, [$second]);
+
+    $this->travelTo($this->localTime('2026-11-14 01:02'));
+    $this->actingAs(User::factory()->create());
+    Livewire::test(FloorView::class)->assertSee('2 na fila')->call('select', $first)->assertSee(['6 min para chegar, chamada', 'Chamado da fila.']);
+    $queue = Livewire::test(DoorQueue::class)->assertSee(['Bento Prado', 'Lia Ferro'])
+        ->call('seatGroup', $seated->id)->assertSee('Grupo na mesa.');
+    expect($seated->refresh()->status)->toBe(WaitlistStatus::Seated)
+        ->and(DiningTable::query()->findOrFail($first)->seated_reservation_id)->toBe($seated->reservation_id);
+
+    $this->travelTo($this->localTime('2026-11-14 01:08'));
+    app(WaitlistService::class)->expireCalls();
+    $queue->call('$refresh')->assertSee('não veio na chamada');
+});

@@ -45,6 +45,9 @@ final readonly class ShiftBoardService
      * O salão agora ou, com $slot, em outro quarto do turno. Fora de agora as mesas só têm três estados: tomada por
      * uma reserva naquele quarto (seated), livre até uma reserva seguinte (reserved) ou livre.
      *
+     * Quem está na mesa ou tem o quarto de agora entra mesmo sendo de outro dia de serviço: o dia vira no fechamento, e
+     * o último grupo costuma sair depois dele.
+     *
      * @return array{business_date: string, slot: int, slot_label: string, is_live: bool, is_clock_stopped: bool, last_tick_at: int|null, tables: list<TableState>, reservations: list<Row>, conflicts: list<Conflict>, night: array{opens: int, closes: int}|null}|null
      */
     public function board(?int $slot = null): ?array
@@ -62,7 +65,8 @@ final readonly class ShiftBoardService
 
         $tables = DiningTable::query()->orderBy('id')->get();
         $holders = $this->holders($nowSlot);
-        $rows = $this->rows($venue, $businessDate, $now, $tables, $holders);
+        $presentIds = [...$tables->whereNotNull('seated_reservation_id')->map(fn (DiningTable $table): int => (int) $table->seated_reservation_id), ...array_column($holders, $nowSlot)];
+        $rows = $this->rows($venue, $businessDate, $now, $tables, $holders, $presentIds);
 
         $states = [];
         foreach ($tables as $table) {
@@ -258,17 +262,18 @@ final readonly class ShiftBoardService
     /**
      * @param  Collection<int, DiningTable>  $tables
      * @param  array<int, array<int, int>>  $holders
+     * @param  list<int>  $presentIds  reservas que entram seja qual for o dia delas
      * @return array<int, Row>
      */
-    private function rows(Venue $venue, string $businessDate, int $now, Collection $tables, array $holders): array
+    private function rows(Venue $venue, string $businessDate, int $now, Collection $tables, array $holders, array $presentIds = []): array
     {
         $reservations = Reservation::query()
-            ->where('business_date', $businessDate)
+            ->where(fn ($query) => $query->where('business_date', $businessDate)->orWhereKey($presentIds))
             ->whereNot(fn ($query) => $query->where('source', 'waitlist')->where('status', ReservationStatus::Cancelled))
             ->orderBy('start_slot')
             ->orderBy('id')
             ->get();
-        $calls = WaitlistEntry::query()->where('business_date', $businessDate)->where('status', WaitlistStatus::Called)->pluck('call_expires_at', 'reservation_id');
+        $calls = WaitlistEntry::query()->where('status', WaitlistStatus::Called)->pluck('call_expires_at', 'reservation_id');
 
         $noShows = Reservation::query()
             ->whereIn('contact_hash', $reservations->pluck('contact_hash')->filter()->unique()->values())

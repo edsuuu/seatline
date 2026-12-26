@@ -122,6 +122,18 @@ it('only seats reservations of the current service day', function (): void {
         ->and($reservation->refresh()->status)->toBe(ReservationStatus::Booked);
 });
 
+it('seats a late group of the night that has just closed, until the stay is over', function (): void {
+    $this->openVenue(2);
+    [$late, $gone] = [bookAt($this->slot('2026-11-13 23:30'), 5), bookAt($this->slot('2026-11-13 23:30'), 5)];
+
+    $this->travelTo($this->localTime('2026-11-14 01:05'));
+    app(ReservationService::class)->seat($late->id);
+    expect($late->refresh()->status)->toBe(ReservationStatus::Seated);
+
+    $this->travelTo($this->localTime('2026-11-14 01:30'));
+    expect(fn () => app(ReservationService::class)->seat($gone->id))->toThrow(BookingException::class);
+});
+
 it('undoes the reservation when a write fails halfway and logs no personal data', function (): void {
     $this->openVenue();
     $log = $this->captureLog();

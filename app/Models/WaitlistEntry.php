@@ -6,6 +6,8 @@ namespace App\Models;
 
 use App\Domain\WaitlistStatus;
 use Database\Factories\WaitlistEntryFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -57,6 +59,20 @@ final class WaitlistEntry extends Model
     public function callMinutesLeft(): ?int
     {
         return $this->status === WaitlistStatus::Called ? max(0, (int) ceil(((int) $this->call_expires_at - now()->getTimestamp()) / 60)) : null;
+    }
+
+    /**
+     * Quem espera naquele dia de serviço e quem está chamado. A chamada vale até a tolerância acabar, mesmo que o turno
+     * feche antes.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function inLine(Builder $query, string $businessDate): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->where('status', WaitlistStatus::Called)
+            ->orWhere(fn (Builder $query) => $query->where('status', WaitlistStatus::Waiting)->where('business_date', $businessDate)));
     }
 
     /**

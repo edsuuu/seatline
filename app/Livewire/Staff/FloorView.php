@@ -6,7 +6,6 @@ namespace App\Livewire\Staff;
 
 use App\Domain\FloorPlan;
 use App\Domain\SlotClock;
-use App\Domain\WaitlistStatus;
 use App\Models\DiningTable;
 use App\Models\Reservation;
 use App\Models\Venue;
@@ -152,7 +151,7 @@ final class FloorView extends Component
             default => null,
         };
         $time = $this->shortTime($shown['time_label'] ?? '');
-        $overdueMinutes = is_null($shown) ? 0 : intdiv(now()->getTimestamp() - $shown['end_slot'] * SlotClock::SLOT_SECONDS, 60);
+        $overdue = $this->duration(is_null($shown) ? 0 : intdiv(now()->getTimestamp() - $shown['end_slot'] * SlotClock::SLOT_SECONDS, 60));
         $callMinutes = max(0, (int) ceil((($shown['call_expires_at'] ?? 0) - now()->getTimestamp()) / 60));
         $seated = $this->duration((int) ($shown['seated_minutes'] ?? 0));
 
@@ -161,7 +160,7 @@ final class FloorView extends Component
             'late' => [$time, "{$time}, reserva atrasada"],
             'called' => ["{$callMinutes} min", "{$callMinutes} min para chegar, chamada"],
             'seated' => [$seated, "{$seated} ocupada"],
-            'overdue' => ["+{$overdueMinutes} min", "+{$overdueMinutes} min do previsto, virando"],
+            'overdue' => ["+{$overdue}", "+{$overdue} do previsto, virando"],
             'out_of_use' => ['fora', 'fora de uso'],
             default => ['livre', 'livre'],
         };
@@ -481,7 +480,7 @@ final class FloorView extends Component
             }
         }
 
-        $waiting = WaitlistEntry::query()->where('business_date', $board['business_date'])->whereIn('status', [WaitlistStatus::Waiting, WaitlistStatus::Called])->count();
+        $waiting = WaitlistEntry::query()->inLine($board['business_date'])->count();
         $selected = array_find($tables, fn (array $table): bool => $table['id'] === $this->tableId);
 
         return view('livewire.staff.floor-view', [
