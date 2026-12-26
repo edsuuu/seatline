@@ -11,6 +11,7 @@ use App\Domain\WaitlistStatus;
 use App\Models\DiningTable;
 use App\Models\Notice;
 use App\Models\Reservation;
+use App\Models\ServicePeriod;
 use App\Models\Venue;
 use App\Models\WaitlistEntry;
 use App\Services\Waitlist\WaitQuoteService;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * Grupos da reserva: arriving, late, called, seated, completed, cancelled e no_show.
  *
  * @phpstan-type Row array{id: int, group: string, source: string, guest_name: string|null, party_size: int, table_ids: list<int>, table_label: string, start_slot: int, end_slot: int, time_label: string, seated_minutes: int|null, call_expires_at: int|null, past_no_shows: int, notes: string|null}
- * @phpstan-type TableState array{id: int, label: string, min_seats: int, max_seats: int, shape: string, x: int, y: int, width: int, height: int, rotation: int, state: string, reservation_id: int|null, next_reservation_id: int|null}
+ * @phpstan-type TableState array{id: int, label: string, min_seats: int, max_seats: int, shape: string, x: int, y: int, width: int, height: int, rotation: int, state: string, reservation_id: int|null, next_reservation_id: int|null, holds: list<array{from: int, until: int, reservation_id: int, is_ahead: bool}>}
  * @phpstan-type Conflict array{seated_reservation_id: int, reservation_id: int, free_units: list<array{table_ids: list<int>, label: string}>}
  */
 final readonly class ShiftBoardService
@@ -44,7 +45,7 @@ final readonly class ShiftBoardService
      * O salão agora ou, com $slot, em outro quarto do turno. Fora de agora as mesas só têm três estados: tomada por
      * uma reserva naquele quarto (seated), livre até uma reserva seguinte (reserved) ou livre.
      *
-     * @return array{business_date: string, slot: int, slot_label: string, is_live: bool, is_clock_stopped: bool, last_tick_at: int|null, tables: list<TableState>, reservations: list<Row>, conflicts: list<Conflict>}|null
+     * @return array{business_date: string, slot: int, slot_label: string, is_live: bool, is_clock_stopped: bool, last_tick_at: int|null, tables: list<TableState>, reservations: list<Row>, conflicts: list<Conflict>, night: array{opens: int, closes: int}|null}|null
      */
     public function board(?int $slot = null): ?array
     {
@@ -88,6 +89,7 @@ final readonly class ShiftBoardService
                 'state' => $this->tableState($table, $holder, ! is_null($next), $isLive, $nowSlot),
                 'reservation_id' => $holder['id'] ?? null,
                 'next_reservation_id' => $next,
+                'holds' => $this->holds($holders[$table->id] ?? [], $rows),
             ];
         }
 
@@ -101,7 +103,26 @@ final readonly class ShiftBoardService
             'tables' => $states,
             'reservations' => array_values($rows),
             'conflicts' => $this->conflicts($rows, $tables, $holders, $nowSlot),
+            'night' => $this->night($venue, $businessDate, $now),
         ];
+    }
+
+    /**
+     * Reservas de um dia de serviço qualquer, na ordem de chegada.
+     *
+     * @return list<Row>
+     */
+    public function reservations(string $businessDate): array
+    {
+        $venue = Venue::query()->first();
+        if (is_null($venue)) {
+            return [];
+        }
+
+        $now = now()->getTimestamp();
+        $tables = DiningTable::query()->orderBy('id')->get();
+
+        return array_values($this->rows($venue, $businessDate, $now, $tables, $this->holders(SlotClock::slotAt($now))));
     }
 
     /**
@@ -169,6 +190,53 @@ final readonly class ShiftBoardService
             // O quarto em que o grupo saiu ou que acabou de ser solto.
             default => $hasNext ? 'reserved' : 'free',
         };
+    }
+
+    /**
+     * O turno aberto agora; senão, o próximo do dia; senão, o último que houve. Nulo quando a casa não abre.
+     *
+     * @return array{opens: int, closes: int}|null
+     */
+    private function night(Venue $venue, string $businessDate, int $now): ?array
+    {
+        $windows = array_filter(array_map(fn (array $period): ?array => $venue->clock()->window($period, $businessDate), ServicePeriod::forDomain()));
+        usort($windows, fn (array $first, array $second): int => $first['opens'] <=> $second['opens']);
+
+        return array_find($windows, fn (array $window): bool => $now < $window['closes']) ?? array_last($windows);
+    }
+
+    /**
+     * Os quartos de uma mesa em intervalos, para a tela desenhar qualquer hora da noite sem perguntar de novo.
+     *
+     * @param  array<int, int>  $slots
+     * @param  array<int, Row>  $rows
+     * @return list<array{from: int, until: int, reservation_id: int, is_ahead: bool}>
+     */
+    private function holds(array $slots, array $rows): array
+    {
+        ksort($slots);
+        $holds = [];
+        foreach ($slots as $slot => $reservationId) {
+            if (! isset($rows[$reservationId])) {
+                continue;
+            }
+
+            $last = array_key_last($holds);
+            if (! is_null($last) && $holds[$last]['reservation_id'] === $reservationId && $holds[$last]['until'] === $slot) {
+                $holds[$last]['until']++;
+
+                continue;
+            }
+
+            $holds[] = [
+                'from' => $slot,
+                'until' => $slot + 1,
+                'reservation_id' => $reservationId,
+                'is_ahead' => in_array($rows[$reservationId]['group'], ['arriving', 'late'], true),
+            ];
+        }
+
+        return $holds;
     }
 
     /**

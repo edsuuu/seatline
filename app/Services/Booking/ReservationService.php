@@ -47,6 +47,40 @@ final readonly class ReservationService
     }
 
     /**
+     * Mesas e junções em uso que recebem o grupo e estão livres no período, menos as da própria reserva. O mínimo de
+     * lugares não conta: quem escolhe à mão pode pôr duas pessoas numa mesa de seis.
+     *
+     * @return list<array{table_ids: list<int>, label: string, max_seats: int}>
+     */
+    public function freeUnits(int $fromSlot, int $untilSlot, int $partySize, ?int $reservationId = null): array
+    {
+        $taken = DB::table('table_slots')
+            ->where('slot', '>=', $fromSlot)
+            ->where('slot', '<', $untilSlot)
+            ->when(! is_null($reservationId), fn (Builder $query) => $query->where('reservation_id', '<>', $reservationId))
+            ->distinct()
+            ->pluck('table_id');
+        if ($fromSlot <= SlotClock::slotAt(now()->getTimestamp())) {
+            $taken = $taken->merge(DiningTable::query()->whereNotNull('seated_reservation_id')->where('seated_reservation_id', '<>', (int) $reservationId)->pluck('id'));
+        }
+
+        $labels = DiningTable::query()->pluck('label', 'id');
+        $units = [];
+        foreach (DiningTable::units() as $unit) {
+            if ($partySize <= $unit['max_seats'] && $taken->intersect($unit['table_ids'])->isEmpty()) {
+                $units[] = [
+                    'table_ids' => $unit['table_ids'],
+                    'label' => implode('+', array_map(fn (int $tableId): string => (string) $labels[$tableId], $unit['table_ids'])),
+                    'max_seats' => $unit['max_seats'],
+                ];
+            }
+        }
+        usort($units, fn (array $first, array $second): int => [$first['max_seats'], count($first['table_ids'])] <=> [$second['max_seats'], count($second['table_ids'])]);
+
+        return $units;
+    }
+
+    /**
      * O mesmo envio, em sequência ou no mesmo instante, devolve a reserva que já existe.
      *
      * @throws BookingException
