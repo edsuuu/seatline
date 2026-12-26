@@ -38,6 +38,69 @@ it('leaves the absence to the reception when the house prefers', function (): vo
     expect($reservation->refresh()->status)->toBe(ReservationStatus::Booked);
 });
 
+it('does not blame the guest while another group sits at the table, nor right after it leaves', function (): void {
+    [$tableId] = $this->openVenue();
+    $service = app(ReservationService::class);
+    $group = $this->reserve('18:00');
+    $coming = $this->reserve('20:00');
+    $this->at('18:00');
+    $service->seat($group->id);
+
+    $this->at('20:40');
+    $this->artisan('seatline:tick')->expectsOutputToContain('Faltas: 0');
+    $service->release($group->id);
+    $this->at('20:54');
+    $this->artisan('seatline:tick')->expectsOutputToContain('Faltas: 0');
+    expect($coming->refresh()->status)->toBe(ReservationStatus::Booked);
+
+    $this->at('20:55');
+    $this->artisan('seatline:tick')->expectsOutputToContain('Faltas: 1');
+    expect($coming->refresh()->status)->toBe(ReservationStatus::NoShow)
+        ->and(array_keys($this->heldSlots($group->id)))->toBe([$tableId]);
+});
+
+it('lets the reception mark the absence even with another group at the table', function (): void {
+    $this->openVenue();
+    $service = app(ReservationService::class);
+    $group = $this->reserve('18:00');
+    $coming = $this->reserve('20:00');
+    $this->at('18:00');
+    $service->seat($group->id);
+    $this->at('20:40');
+
+    $service->noShow($coming->id);
+
+    expect($coming->refresh()->status)->toBe(ReservationStatus::NoShow);
+});
+
+it('still marks the absence when the group sits at another table', function (): void {
+    $tableIds = $this->openVenue(2);
+    $coming = $this->reserve('20:00', tableIds: [$tableIds[0]]);
+    $this->at('20:00');
+    app(ReservationService::class)->walkIn(2, [$tableIds[1]]);
+    $this->at('20:15');
+
+    $this->artisan('seatline:tick')->expectsOutputToContain('Faltas: 1');
+
+    expect($coming->refresh()->status)->toBe(ReservationStatus::NoShow);
+});
+
+it('looks only at the table the reservation has now, not at the one it was moved from', function (): void {
+    [$taken, $free] = $this->openVenue(2);
+    $service = app(ReservationService::class);
+    $group = $this->reserve('18:00', tableIds: [$taken]);
+    $coming = $this->reserve('20:00', tableIds: [$taken]);
+    $this->at('18:00');
+    $service->seat($group->id);
+    $this->at('20:20');
+    $service->move($coming->id, [$free]);
+    expect(array_keys($this->heldSlots($coming->id)))->toBe([$taken, $free]);
+
+    $this->artisan('seatline:tick')->expectsOutputToContain('Faltas: 1');
+
+    expect($coming->refresh()->status)->toBe(ReservationStatus::NoShow);
+});
+
 it('holds the table quarter by quarter for a group that stays, until another reservation owns it', function (): void {
     $this->openVenue();
     $service = app(ReservationService::class);

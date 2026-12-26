@@ -360,6 +360,7 @@ final readonly class ReservationService
 
     /**
      * Marca a falta de quem passou da tolerância. Reserva de apoio da fila fica de fora: dela só a fila decide.
+     * Com outro grupo na mesa, quem espera é o cliente: a tolerância só corre a partir da saída desse grupo.
      */
     public function markNoShows(): int
     {
@@ -368,11 +369,19 @@ final readonly class ReservationService
             return 0;
         }
 
-        $lastStart = SlotClock::slotAt(now()->getTimestamp() - $venue->reservation_tolerance_minutes * 60);
+        $toleratedSince = now()->getTimestamp() - $venue->reservation_tolerance_minutes * 60;
+        $justLeft = Reservation::query()->where('left_at', '>', $toleratedSince)->select('id');
+        $busyTableIds = DiningTable::query()->whereNotNull('seated_reservation_id')->pluck('id')
+            ->merge(DB::table('table_slots')->whereIn('reservation_id', $justLeft)->pluck('table_id'));
+
         $reservationIds = Reservation::query()
             ->where('status', ReservationStatus::Booked)
             ->where('source', '<>', 'waitlist')
-            ->where('start_slot', '<=', $lastStart)
+            ->where('start_slot', '<=', SlotClock::slotAt($toleratedSince))
+            ->whereNotExists(fn (Builder $query) => $query->from('table_slots')
+                ->whereColumn('reservation_id', 'reservations.id')
+                ->where('slot', DB::raw('reservations.start_slot + reservations.slot_count - 1'))
+                ->whereIn('table_id', $busyTableIds))
             ->pluck('id');
 
         $marked = 0;
