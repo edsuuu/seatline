@@ -13,8 +13,9 @@ export const test = base.extend<{ problems: string[] }>({
                 }
             });
             // O Livewire cancela a consulta que ficou velha e, se a resposta já vinha chegando, não trata o cancelamento.
+            // Cada navegador diz isso com um texto: o primeiro é do Firefox, o segundo do WebKit.
             page.on('pageerror', (error) => {
-                if (!error.message.startsWith('The operation was aborted')) {
+                if (!/^The operation was aborted|^(AbortError: )?Fetch is aborted$/.test(error.message)) {
                     problems.push(`page: ${error.message}`);
                 }
             });
