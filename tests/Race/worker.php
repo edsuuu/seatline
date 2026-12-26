@@ -12,8 +12,11 @@ use App\Services\Booking\ReservationService;
 use App\Services\Booking\TableHoldService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 require __DIR__.'/../../vendor/autoload.php';
 
@@ -47,6 +50,9 @@ $insertReservation = fn (): int => Reservation::query()->create([
     'table_label' => '1',
 ])->id;
 
+// Conta os envios de verdade, somando todos os processos.
+Event::listen(MessageSent::class, fn () => file_put_contents("{$directory}/mail.log", "enviado\n", FILE_APPEND | LOCK_EX));
+
 touch("{$directory}/ready.{$index}");
 $waitFor('go', 1);
 
@@ -58,8 +64,10 @@ try {
             startSlot: $payload['slot'],
             partySize: $payload['partySize'],
             guestName: "Grupo {$index}",
-            guestEmail: "grupo{$index}@example.test",
+            guestEmail: $payload['guestEmail'] ?? "grupo{$index}@example.test",
             idempotencyKey: $payload['idempotencyKey'] ?? null,
+            source: $payload['source'] ?? 'public',
+            tableIds: $payload['tableIds'] ?? null,
         ))->id],
 
         // Sem a trava da casa e sem consulta antes: só a chave única segura.
@@ -95,6 +103,15 @@ try {
 
             return ['outcome' => 'seated'];
         })(),
+
+        // Qualquer método de serviço, com os argumentos da carga.
+        'invoke' => (function () use ($payload): array {
+            app($payload['service'])->{$payload['method']}(...$payload['arguments']);
+
+            return ['outcome' => 'done'];
+        })(),
+
+        'tick' => ['outcome' => Artisan::call('seatline:tick') === 0 ? 'done' : 'failed'],
 
         'release' => (function () use ($payload): array {
             app(ReservationService::class)->release($payload['reservationId']);
