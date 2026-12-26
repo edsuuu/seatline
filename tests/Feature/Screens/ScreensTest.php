@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 
 it('answers every staff screen with and without a house', function (): void {
-    $addresses = ['/painel', '/painel/reservas', '/painel/reservas/nova', '/painel/relatorio', '/painel/planta'];
+    $addresses = ['/painel', '/painel/reservas', '/painel/reservas/nova', '/painel/relatorio', '/painel/planta', '/painel/reservas/bloqueios', '/painel/ajustes', '/painel/porta'];
     $this->actingAs(User::factory()->create(['role' => 'manager']));
 
     foreach ($addresses as $address) {
@@ -23,7 +23,8 @@ it('shows the house report without inventing a number', function (): void {
     $this->openVenue();
     $this->reserve('20:00');
 
-    $this->actingAs(User::factory()->create())->get('/painel/relatorio')->assertSeeInOrder(['Esta noite', 'Reservas', '1', 'Esperas dentro da faixa mostrada', 'nenhum caso']);
+    $this->actingAs(User::factory()->create())->get('/painel/relatorio')
+        ->assertSeeInOrder(['Esta noite', 'Ainda não houve espera para medir.', 'Reservas', '1', 'Últimos 30 dias', 'Avisos desta noite']);
 });
 
 it('keeps the theme in a cookie and starts dark', function (): void {
@@ -40,7 +41,7 @@ it('has no inline style or script without a nonce on any screen', function (): v
     $this->openVenue(3);
     $this->actingAs(User::factory()->create(['role' => 'manager']));
 
-    foreach (['/reservar', '/design-system', '/painel', '/painel/planta', '/painel/reservas', '/painel/reservas/nova', '/painel/relatorio', '/nao-existe'] as $address) {
+    foreach (['/reservar', '/fila', '/painel/porta', '/painel/ajustes', '/painel/reservas/bloqueios', '/design-system', '/painel', '/painel/planta', '/painel/reservas', '/painel/reservas/nova', '/painel/relatorio', '/nao-existe'] as $address) {
         $html = (string) $this->get($address)->getContent();
         expect($html)->not->toMatch('/\sstyle="/')->and($html)->not->toMatch('/<(script|style)(?![^>]*nonce=)[^>]*>/');
     }

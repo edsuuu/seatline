@@ -18,9 +18,17 @@ use Illuminate\Database\Eloquent\Model;
  */
 final class ServicePeriod extends Model
 {
+    /** Na ordem do PHP: 0 é domingo. */
+    public const array WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+
     public $timestamps = false;
 
     protected $guarded = ['id'];
+
+    public function fullName(): string
+    {
+        return "{$this->name} de ".self::WEEKDAYS[$this->weekday];
+    }
 
     /**
      * @return list<Period>

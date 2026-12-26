@@ -1,5 +1,5 @@
 <x-layout :title="$title.' | '.$venueName" @class(['relative', 'floor-page' => $isFloor])>
-    <header class="staff-menu">
+    <header class="staff-menu print:hidden">
         <details class="house">
             <summary>
                 <x-icon.menu class="md:hidden" />
@@ -9,7 +9,9 @@
             <div class="house-options">
                 @can('manage-venue')
                     <a href="{{ route('staff.floor.edit') }}"><x-icon.pencil-ruler />Editar a planta</a>
+                    <a href="{{ route('staff.settings') }}"><x-icon.settings />Ajustes da casa</a>
                 @endcan
+                <a href="{{ route('staff.poster') }}"><x-icon.qr-code />Cartaz da porta</a>
                 <a href="{{ route('booking.form') }}"><x-icon.link />Página de reserva</a>
                 <x-theme-switch />
                 <form method="post" action="{{ route('staff.logout') }}">

@@ -13,6 +13,9 @@
                     <label for="date">Dia</label>
                     <input id="date" type="date" class="control" wire:model.live="date">
                 </div>
+                @can('manage-venue')
+                    <a class="button" href="{{ route('staff.reservations.closures') }}"><x-icon.calendar-off />Bloqueios</a>
+                @endcan
                 <a class="button button-primary" href="{{ route('staff.reservations.create', ['dia' => $date]) }}"><x-icon.plus />Criar reserva</a>
             </div>
         </div>

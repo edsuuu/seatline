@@ -123,6 +123,16 @@ final class BookingException extends RuntimeException
         return new self('O fim do bloqueio não pode ser antes do começo.');
     }
 
+    public static function periodOverlaps(string $name, string $weekday): self
+    {
+        return new self("Este horário bate com o turno {$name} de {$weekday}. Mude um dos dois.");
+    }
+
+    public static function periodTooShort(): self
+    {
+        return new self('A última reserva precisa entrar depois de o turno abrir. Diminua os minutos antes do fechamento.');
+    }
+
     public static function tableLabelTaken(string $label): self
     {
         return new self("Já existe a mesa {$label}. Dê outro nome.");
